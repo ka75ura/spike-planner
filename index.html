@@ -359,7 +359,7 @@ const unitLabel = u => u.no+'　'+u.title+(u.pilot?'（測試）':'');
 /* ============ 後端：Google Apps Script，或瀏覽器內示範模式 ============ */
 /* 放在 GitHub Pages 時，網頁透過這個網址把資料送到 Apps Script（資料仍存在老師的 Google 試算表）。
    直接從 Apps Script 網址開啟時不會用到；留空白則是示範模式。 */
-const API_URL = 'https://script.google.com/macros/s/AKfycby4WiA0YyLLjqVB9AQCczkl8DFnQH8w-TY3cILyXERPTXJd8nM3oGhTKGYlM53cHxNH/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxkpVEsWZhJQjmkYL3ioIaodGeLh0XvAuozlgS5ctdkYGWP-iOo9mZUVn33K0qN-BBO/exec';
 const GAS = typeof google!=='undefined' && google.script && google.script.run;
 const ON_WEB = /^https?:$/.test(location.protocol) && !/claude|claudeusercontent/.test(location.hostname);
 const REMOTE = !GAS && ON_WEB && !!API_URL;
