@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>SPIKE 任務規劃台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: 單欄任務卡片流，教師端為組別看板＋審核面板；色彩取自任務車的黃色車殼與藍圖墨色 */
+:root{
+  --bg:#F3F5F4; --panel:#FFFFFF; --ink:#16323A; --muted:#5B6F74; --line:#D5DEDD;
+  --accent:#F2B705; --accent-ink:#3A2C00; --blue:#1F5F8B; --blue-soft:#E3EEF5;
+  --ok:#1E7A4C; --ok-soft:#E1F2E8; --warn:#A6541A; --warn-soft:#FBEBDD; --wait:#6B5BB0; --wait-soft:#ECE9F8;
+  --danger:#B3261E; --pend-soft:#FFF3C4; --pend-ink:#6E5200; --rev-soft:#FBE3E1; --rev-ink:#A3261E;
+  --font-body:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --font-num:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1A1D; --panel:#16252A; --ink:#E4ECEC; --muted:#9AB0B3; --line:#2A3E43;
+  --accent:#F2B705; --accent-ink:#2A2000; --blue:#7DB8E0; --blue-soft:#1C3442;
+  --ok:#6FCF9A; --ok-soft:#173326; --warn:#F0A066; --warn-soft:#3A2618; --wait:#B4A8F0; --wait-soft:#2A2545;
+  --danger:#F28B82; --pend-soft:#3A3212; --pend-ink:#F5D46A; --rev-soft:#3D1D1B; --rev-ink:#F4A39D; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1A1D; --panel:#16252A; --ink:#E4ECEC; --muted:#9AB0B3; --line:#2A3E43;
+  --accent:#F2B705; --accent-ink:#2A2000; --blue:#7DB8E0; --blue-soft:#1C3442;
+  --ok:#6FCF9A; --ok-soft:#173326; --warn:#F0A066; --warn-soft:#3A2618; --wait:#B4A8F0; --wait-soft:#2A2545;
+  --danger:#F28B82; --pend-soft:#3A3212; --pend-ink:#F5D46A; --rev-soft:#3D1D1B; --rev-ink:#F4A39D; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.65;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:860px;margin:0 auto}
+.wrap.wide{max-width:1180px}
+h1,h2,h3{line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:1.6rem} h2{font-size:1.25rem} h3{font-size:1.05rem}
+p{margin:0}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:16px 22px;margin-bottom:20px;background:radial-gradient(circle at 50% 50%,var(--line) 0 3px,transparent 3.5px) 0 100%/16px 8px repeat-x}
+.bricks{display:block;flex:none}
+.join-card{position:relative;overflow:hidden}
+.join-card>.bricks{position:absolute;top:14px;right:16px}
+.hero-bricks{margin:0 auto 4px}
+.hero-bricks .top{transform-box:fill-box}
+@media (prefers-reduced-motion:no-preference){.hero-bricks.bob .lift{animation:bob 1.8s ease-in-out infinite}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.empty-hint{display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand-mark{width:30px;height:30px;border-radius:6px;background:var(--accent);display:grid;grid-template-columns:repeat(2,1fr);gap:3px;padding:5px}
+.brand-mark i{background:var(--accent-ink);border-radius:50%;opacity:.55}
+.who{font-size:.9rem;color:var(--muted)}
+.demo{background:var(--wait-soft);color:var(--wait);font-size:.85rem;padding:8px 12px;border-radius:8px;margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.eyebrow{font-size:.8rem;letter-spacing:.06em;color:var(--muted);font-weight:500}
+.step{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;font-weight:500;color:var(--blue);background:var(--blue-soft);padding:3px 10px;border-radius:999px}
+label{font-weight:500;font-size:.95rem;display:block;margin-bottom:6px}
+.hint{font-size:.85rem;color:var(--muted);font-weight:400}
+input[type=text],input[type=password],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+input:disabled,select:disabled{opacity:.75}
+.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px 18px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ok{background:var(--ok);color:var(--panel);border-color:var(--ok)}
+.btn.warn{background:var(--warn);color:var(--panel);border-color:var(--warn)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--blue);padding-inline:8px}
+.btn.small{min-height:34px;padding:5px 12px;font-size:.88rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--danger);font-size:.85rem;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:500;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-none{background:var(--bg);color:var(--muted)}
+.s-pending{background:var(--wait-soft);color:var(--wait)}
+.s-revise{background:var(--warn-soft);color:var(--warn)}
+.s-approved{background:var(--ok-soft);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.groupbtn{font:inherit;font-size:1.3rem;font-weight:700;padding:16px 8px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.groupbtn[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.groupbtn.demo{width:100%;margin-top:10px;display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:1.1rem;border-style:dashed;padding:12px}
+.groupbtn.demo small{font-size:.8rem;font-weight:400;color:var(--muted)}
+.groupbtn.demo[aria-pressed=true]{border-style:solid}
+.groupbtn.demo[aria-pressed=true] small{color:var(--accent-ink)}
+.gcard.demo{border-style:dashed;background:var(--bg)}
+.demobox{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;flex-direction:column;gap:8px}
+.mapbox{overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:#FFFFFF}
+.mapbox svg{display:block;width:100%;min-width:520px;height:auto}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.level{border:1px solid var(--line);border-radius:10px;padding:12px}
+.level b{display:block;font-size:.85rem;color:var(--blue);margin-bottom:2px}
+.sensor-row{border:1px dashed var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;position:relative}
+.sensor-row.locked{border-style:solid;background:var(--blue-soft)}
+.lock{font-size:.8rem;color:var(--blue);font-weight:500}
+.status-hero{text-align:center;padding:32px 20px}
+.status-hero .big{font-size:1.5rem;font-weight:700;margin:10px 0 6px}
+.feedback{border-left:4px solid var(--accent);border-radius:0;padding:10px 14px;background:var(--bg);white-space:pre-wrap}
+.hero-pend{background:var(--pend-soft);border-color:var(--pend-ink);color:var(--pend-ink)}
+.hero-pend .pulse{background:var(--pend-ink)}
+.hero-rev{background:var(--rev-soft);border-color:var(--rev-ink);color:var(--rev-ink)}
+.status-hero .sub{opacity:.85}
+.feedback.rev{border-left-color:var(--rev-ink);font-size:1.1rem}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--wait);margin:0 auto;animation:p 1.6s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.checklist li{margin-bottom:6px}
+.t-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media (max-width:880px){.t-layout{grid-template-columns:1fr}}
+.gcard{text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.gcard[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.gcard .g{font-weight:700;font-size:1.05rem}
+.gcard .m{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;font-size:.93rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;white-space:pre-wrap}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}
+.summary{display:flex;gap:16px;flex-wrap:wrap;font-size:.9rem}
+.summary span b{font-family:var(--font-num);font-size:1.15rem;margin-right:4px}
+.cond{font-size:.8rem;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--accent);color:var(--accent-ink)}
+.cond.ctrl{background:var(--blue-soft);color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:.9rem;z-index:20}
+.muted{color:var(--muted)}
+.btn.big{font-size:1.15rem;padding:14px 28px;min-height:54px;border-radius:12px}
+.cta{display:flex;justify-content:center}
+.tasktext{font-size:1.3rem;font-weight:500}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lvl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:500;display:flex;flex-direction:column;gap:2px}
+.stars{color:var(--accent);letter-spacing:2px;font-size:.95rem}
+.think{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.tq{flex:1 1 180px;min-width:0}
+.tarrow{align-self:center;font-size:1.4rem;color:var(--muted);padding-top:24px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:14px;align-items:center}
+.col{display:flex;flex-direction:column;gap:12px}
+.hubcol{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:4px}
+.slot{display:flex;align-items:center;gap:10px}
+.slot.left{flex-direction:row-reverse}
+.slotcard{flex:0 0 184px;width:184px;min-width:0;border:2px dashed var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--panel)}
+.slot.on .slotcard{border-style:solid;border-color:var(--accent)}
+.slotcard.locked{background:var(--blue-soft);border-color:var(--blue)!important}
+.slot.motor .slotcard{border-style:solid;background:var(--bg);opacity:.85}
+.slotcard svg{background:#F4F4F2;border-radius:8px}
+.slotcard select{padding:6px 8px;font-size:.92rem;text-align:center}
+.plabel{font-family:var(--font-num);font-weight:700;font-size:1rem;background:var(--ink);color:var(--bg);border-radius:6px;min-width:28px;text-align:center;padding:0 6px;align-self:flex-start}
+.sname{font-weight:500;font-size:.9rem;color:var(--muted)}
+.dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%}
+.dir{font:inherit;font-size:.72rem;line-height:1.2;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.dir svg{background:transparent!important}
+.dir[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bubble,.bubble-spacer{flex:1 1 auto;min-width:0}
+.bubble{position:relative}
+.bubble textarea{min-height:88px;border:2px solid var(--accent);border-radius:14px;background:var(--panel);font-size:1rem}
+.bubble::after{content:"";position:absolute;top:50%;width:14px;height:14px;background:var(--panel);border:2px solid var(--accent);transform:translateY(-50%) rotate(45deg)}
+.slot.right .bubble::after{left:-7px;border-top:none;border-right:none}
+.slot.left .bubble::after{right:-7px;border-bottom:none;border-left:none}
+.bubble.up{width:100%}
+.bubble.up::after{top:-7px;left:50%;transform:translateX(-50%) rotate(45deg);border-bottom:none;border-right:none}
+.builtin{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bchip{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}
+.bchip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:760px){
+  .board{grid-template-columns:1fr}
+  .hubcol{order:-1;width:200px;margin:0 auto}
+  .col{grid-template-rows:none}
+  .slot,.slot.left{flex-direction:column;align-items:stretch}
+  .slotcard{flex-basis:auto}
+  .slot .bubble::after{top:-7px!important;left:50%!important;right:auto!important;transform:translateX(-50%) rotate(45deg);border:2px solid var(--accent);border-bottom:none!important;border-right:none!important}
+  .bubble-spacer{display:none}
+  .slotcard{width:auto}
+  .tarrow{display:none}
+}
+.mission{font-size:clamp(1.6rem,4.5vw,2.4rem);font-weight:700;line-height:1.35;text-wrap:balance}
+.mission.sm{font-size:clamp(1.25rem,3vw,1.6rem)}
+.sticktop{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;flex-direction:column;gap:8px;padding-top:8px;background:var(--bg)}
+.revnote{background:var(--rev-soft);color:var(--rev-ink);border:1px solid var(--rev-ink);border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:flex-start}
+.revnote b{flex:none;font-size:.9rem;padding-top:2px}
+.revnote p{white-space:pre-wrap;max-height:6.6em;overflow-y:auto;font-size:1.02rem;min-width:0}
+.missionbar{background:var(--accent);color:var(--accent-ink);border-radius:14px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.missionbar .btn.ghost{color:var(--accent-ink);border:1px solid var(--accent-ink)}
+.mb-title{font-size:.85rem;font-weight:500;opacity:.8}
+.sh{display:flex;align-items:center;gap:10px}
+.sn{font-family:var(--font-num);font-weight:700;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.eg{display:block;font-size:.85rem}
+.works{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.works li{display:flex;gap:8px;align-items:center}
+.works input{font-size:1.05rem}
+.wn{width:26px;height:26px;border-radius:6px;background:var(--blue-soft);color:var(--blue);display:inline-grid;place-items:center;font-weight:700;flex:none;font-size:.9rem}
+.motorb{margin-top:4px}
+.btag{position:absolute;top:-11px;left:12px;background:var(--accent);color:var(--accent-ink);font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:6px;z-index:1}
+.motorb::after{display:none}
+.matches{display:flex;flex-direction:column;gap:12px}
+.mrow{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.mwork{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.05rem}
+.muses{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ucard{font:inherit;text-align:left;display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:.92rem;min-width:0}
+.ucard svg{background:#F4F4F2;border-radius:6px;flex:none;width:34px;height:34px}
+.ucard span{min-width:0;overflow-wrap:anywhere}
+.ucard[aria-pressed=true]{border-color:var(--ok);background:var(--ok-soft)}
+.ucard[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--ok);font-weight:700}
+.mplan label{font-size:.9rem;margin-bottom:4px}
+.mplan textarea{min-height:64px;background:var(--panel);border:2px solid var(--line)}
+.mplan textarea:focus{border-color:var(--accent)}
+.pmplan{padding-left:34px;font-size:.92rem;white-space:pre-wrap}
+.pmplan::before{content:"→ ";color:var(--muted)}
+.pdmatch{display:flex;flex-direction:column;gap:8px}
+.pmrow{display:flex;flex-direction:column;gap:4px;background:var(--bg);border-radius:8px;padding:8px 10px}
+.pmuses{display:flex;flex-wrap:wrap;gap:6px;padding-left:34px}
+.ptag{font-size:.88rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.frames.wide{grid-template-columns:1fr}
+.frame{margin:0;display:flex;flex-direction:column;gap:6px}
+.frame .mapbox svg{min-width:0;width:100%;height:auto}
+.frame figcaption{display:flex;align-items:center;gap:8px;font-weight:500}
+.frame.loc{max-width:420px}
+.frame.loc figcaption{font-size:.85rem;font-weight:400}
+.resultbox{border:1px solid var(--ok);background:var(--ok-soft);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.lvhint{margin:0;padding-left:1.2em;font-size:.85rem;color:var(--muted)}
+.ttabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.ttabs button{font:inherit;font-weight:500;background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);padding:10px 16px;cursor:pointer;margin-bottom:-1px}
+.ttabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.cb-pre{font-size:.88rem;background:var(--pend-soft);color:var(--pend-ink);border-radius:8px;padding:6px 10px}
+.cb{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.cb-units{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:6px}
+.cb-unit{font:inherit;text-align:left;display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px;cursor:pointer}
+.cb-unit[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cb-unit:disabled{opacity:.5;cursor:default}
+.cb-no{width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;flex:none}
+.cb-unit[aria-current=true] .cb-no{background:var(--accent);color:var(--accent-ink)}
+.cb-ut{display:flex;flex-direction:column;font-weight:700;line-height:1.3}
+.cb-ut small{font-weight:400;font-size:.8rem;color:var(--muted)}
+.cb-main{min-width:0}
+.cb-head h1{font-size:1.8rem}
+.cb-meta{font-size:.9rem;color:var(--muted);gap:8px 16px;margin-top:8px}
+.cb-note{margin-top:10px;font-size:.92rem;background:var(--bg);border-radius:8px;padding:8px 12px}
+.cb-jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cb-jump button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.cb-jump button:hover{border-color:var(--muted)}
+section.card{scroll-margin-top:16px}
+.cb-mission{background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px 16px}
+.cb-mission p{font-size:1.3rem;font-weight:700}
+.cb-lbl{font-size:.8rem;opacity:.8}
+.cb-kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px 16px;margin:0}
+.cb-kv dt{color:var(--muted);font-weight:500}
+.cb-kv dd{margin:0}
+.cb-kv ol{margin:0;padding-left:1.3em}
+.cb-works{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.cb-works span{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:8px;padding:3px 10px}
+.cb-works b{color:var(--blue);font-size:.85rem}
+.cb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.cb-check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.cb-check label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.95rem;margin:0;padding:6px 8px;border-radius:8px;cursor:pointer}
+.cb-check label:hover{background:var(--bg)}
+.cb-check input{width:18px;height:18px;margin-top:4px;flex:none;accent-color:var(--ok)}
+.cb-check input:checked+span{color:var(--muted);text-decoration:line-through}
+.cb-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.cb-groups{display:grid;gap:8px}
+.cb-g{display:flex;flex-direction:column;gap:2px;border-radius:10px;padding:10px 12px;font-size:.93rem}
+.cb-g.exp{background:var(--pend-soft);color:var(--pend-ink)}
+.cb-g.ctrl{background:var(--blue-soft);color:var(--blue)}
+.cb-probe{display:flex;flex-direction:column;gap:2px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:.93rem}
+.cb-spills{display:flex;flex-wrap:wrap;gap:8px}
+.cb-spills button{font:inherit;display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700}
+.cb-spills small{font-weight:400;font-size:.8rem;color:var(--muted)}
+.cb-spills button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cb-spills button[aria-selected=true] small{color:var(--bg);opacity:.8}
+.cb-bar{display:flex;gap:2px;height:30px;border-radius:8px;overflow:hidden}
+.cb-bar span{background:var(--line);display:grid;place-items:center;min-width:0}
+.cb-bar span.diff{background:var(--accent)}
+.cb-bar i{font-style:normal;font-size:.75rem;font-weight:700;color:var(--ink)}
+.cb-bar span.diff i{color:var(--accent-ink)}
+.cb-key{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--accent);vertical-align:-1px;margin-right:6px}
+.cb-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cb-step{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.cb-time{display:flex;flex-direction:column;font-weight:700;font-size:.95rem}
+.cb-time small{font-weight:400;color:var(--muted);font-size:.8rem}
+.cb-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cb-step.diff .cb-time{color:var(--pend-ink)}
+.cb-diff{display:flex;flex-direction:column;gap:6px;background:var(--pend-soft);border-radius:8px;padding:8px 12px;font-size:.93rem}
+.cb-diff .cond{margin-right:4px}
+.cb-data{font-size:.85rem;color:var(--muted)}
+.cb-sols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cb-sol{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.cb-sol.locked{border-color:var(--blue);background:var(--blue-soft)}
+.cb-sol header{display:flex;align-items:center;gap:8px}
+.cb-letter{width:26px;height:26px;border-radius:6px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;flex:none;font-size:.9rem}
+.cb-sensor{font-size:.88rem;color:var(--blue);font-weight:500}
+.cb-sol dl{margin:4px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 14px;font-size:.88rem;border-top:1px solid var(--line);padding-top:8px}
+.cb-sol dt{grid-row:1}
+.cb-sol dd{grid-row:2}
+.cb-same{font-size:.85rem;color:var(--muted)}
+.cb-sol dt{color:var(--muted)} .cb-sol dd{margin:0}
+.cb-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cb-lvl{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.cb-lt{font-weight:700}
+.cb-q{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;font-size:1.02rem}
+@media (max-width:820px){
+  .cb{grid-template-columns:1fr}
+  .cb-units{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .cb-unit{flex:0 0 auto}
+  .cb-kv{grid-template-columns:1fr;gap:4px}
+  .cb-kv dd{margin-bottom:8px}
+  .cb-step{grid-template-columns:1fr;gap:4px}
+  .cb-sols{grid-template-columns:1fr}
+  .cb-time{flex-direction:row;gap:8px;align-items:baseline}
+}
+.pd{display:flex;flex-direction:column;gap:12px}
+.pdthink{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.pdthink span{background:var(--bg);border-radius:8px;padding:8px 10px}
+.pdthink i{display:block;font-style:normal;font-size:.78rem;color:var(--muted)}
+.pdports{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.pdport{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.92rem}
+.pdport>svg{background:#F4F4F2;border-radius:8px;flex:none}
+.pdport .plabel{align-self:center}
+</style>
+
+<div id="app" class="wrap"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* ============ 單元設定（老師可直接修改這一段） ============
+   task：一句話任務（學生看到的主旨）　levels：基本／進階／挑戰（只給老師登記任務結果用，學生看不到）
+   locked：對照組預組車已裝好的感測器 {port:'A'|'B'|'E'|'F', sensor, dir}
+   dir：down 朝下、front 朝前、back 朝後、up 朝上、side 朝旁　　zone：場地圖上的區域（見下方 ZONES） */
+const UNITS = [
+  { id:'u0', no:0, pilot:true, title:'倒車雷達', task:'倒車進車庫，越靠近牆嗶得越快，碰到牆之前停下來。',
+    levels:['碰到牆之前停下','越近嗶得越快','牆換位置也能停好'], zone:'parking',
+    locked:[{port:'F',sensor:'distance',dir:'back'}] },
+  { id:'u1', no:1, title:'隧道開燈', task:'開過隧道：進隧道開燈，出隧道關燈。',
+    levels:['進隧道開燈、出隧道關燈','隧道裡開慢一點','沿黑線開過隧道'], zone:'tunnel',
+    locked:[{port:'A',sensor:'color',dir:'down'}] },
+  { id:'u2', no:2, title:'人數計算', task:'停在計數站，有人經過就把人數加 1。',
+    levels:['會加 1、會歸零','超過 5 人發出警示','進來加 1、出去減 1'], zone:'counter',
+    locked:[{port:'B',sensor:'distance',dir:'side'}] },
+  { id:'u3', no:3, title:'掃地機器人', task:'把房間裡的垃圾全部推到集中區，不能開出紅框。',
+    levels:['不出紅框，收到 3 個以上','6 個全收，停在集中區','垃圾換位置也能收齊'], zone:'room',
+    locked:[{port:'A',sensor:'color',dir:'down'}] },
+  { id:'u4', no:4, title:'智慧送餐', task:'用按鈕選桌號，把餐點送到那一桌，再回到廚房。',
+    levels:['送到指定的桌子','送完回到廚房','一次送兩桌'], zone:'restaurant',
+    locked:[{port:'A',sensor:'color',dir:'down'},{port:'B',sensor:'color',dir:'down'}] }
+];
+const SENSORS = { color:'顏色感測器', distance:'距離感測器', force:'按壓感測器' };
+const DIRS = { down:['↓','朝下'], front:['↑','朝前'], back:['←','朝後'], up:['⊙','朝上'], side:['→','朝旁'] };
+const PORTS = ['A','B','C','D','E','F'];           /* 左側 A C E、右側 B D F，與實體集線器相同 */
+const MOTOR_PORTS = { C:'左輪馬達', D:'右輪馬達' };
+const SENSOR_PORTS = ['A','B','E','F'];
+const BUILTIN = { button:'主機按鈕', gyro:'陀螺儀', matrix:'燈／喇叭' };
+const QUICK = ['感測器的方向可以再想想','先在連線狀態測測看讀值','「什麼時候」要寫清楚','想法很棒，去拿機器吧！'];
+const LEVELS = ['未完成','基本','進階','挑戰'];
+const unitById = id => UNITS.find(u=>u.id===id);
+const DEMO = 0;                                          /* 示範組的組別編號，不列入分析 */
+const gName = g => Number(g)===DEMO ? '示範組' : `第 ${g} 組`;
+const unitLabel = u => u.no+'　'+u.title+(u.pilot?'（測試）':'');
+
+/* ============ 後端：Google Apps Script，或瀏覽器內示範模式 ============ */
+/* 放在 GitHub Pages 時，網頁透過這個網址把資料送到 Apps Script（資料仍存在老師的 Google 試算表）。
+   直接從 Apps Script 網址開啟時不會用到；留空白則是示範模式。 */
+const API_URL = 'https://script.google.com/macros/s/AKfycby4WiA0YyLLjqVB9AQCczkl8DFnQH8w-TY3cILyXERPTXJd8nM3oGhTKGYlM53cHxNH/exec';
+const GAS = typeof google!=='undefined' && google.script && google.script.run;
+const ON_WEB = /^https?:$/.test(location.protocol) && !/claude|claudeusercontent/.test(location.hostname);
+const REMOTE = !GAS && ON_WEB && !!API_URL;
+const LIVE = GAS || REMOTE;
+function call(fn, args){
+  if(GAS) return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message||String(e)))[fn](args||{}));
+  if(REMOTE) return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:args||{}})})
+    .then(r=>{ if(!r.ok) throw new Error('連線失敗（'+r.status+'）'); return r.json(); })
+    .then(j=>{ if(!j.ok) throw j.error||'發生錯誤'; return j.data; },e=>{ throw String(e&&e.message||e).replace(/^Failed to fetch$/,'連不到伺服器，請檢查網路'); });
+  return new Promise((res,rej)=>{ try{ res(Mock[fn](args||{})); }catch(e){ rej(e.message||String(e)); } });
+}
+const Mock = (()=>{
+  const KEY='spike-irs-demo';
+  const seed=()=>({classes:[{id:'c1',name:'六年甲班',condition:'exp',groups:8,unit:'u1'},{id:'c2',name:'六年乙班',condition:'ctrl',groups:8,unit:''}],plans:[],results:[],pin:'1234'});
+  let mem=null;
+  const load=()=>{ try{ const s=localStorage.getItem(KEY); if(s) return JSON.parse(s);}catch(e){} return mem||(mem=seed()); };
+  const save=d=>{ mem=d; try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){} };
+  const auth=(d,pin)=>{ if(pin!==d.pin) throw new Error('教師密碼錯誤'); };
+  const latest=(d,c,g,u)=>d.plans.filter(p=>p.classId===c&&p.group==g&&p.unitId===u).sort((a,b)=>b.version-a.version)[0]||null;
+  return {
+    listClasses(){ return load().classes.map(c=>({id:c.id,name:c.name,groups:c.groups})); },
+    join(){ return {ok:true}; },
+    studentState({classId,group}){ const d=load(); const c=d.classes.find(x=>x.id===classId); if(!c) throw new Error('找不到班級');
+      return {condition:c.condition,unit:c.unit,plan:c.unit?latest(d,classId,group,c.unit):null}; },
+    submitPlan(a){ const d=load(); const c=d.classes.find(x=>x.id===a.classId); const prev=latest(d,a.classId,a.group,a.unitId);
+      if(prev&&prev.status==='approved') throw new Error('這個單元已經通過了');
+      const p={planId:'p'+Date.now(),submittedAt:Date.now(),classId:a.classId,condition:c.condition,group:a.group,members:a.members,unitId:a.unitId,version:prev?prev.version+1:1,data:a.data,status:'pending',feedback:'',reviewedAt:null};
+      d.plans.push(p); save(d); return p; },
+    teacherLogin({pin}){ auth(load(),pin); return {ok:true}; },
+    teacherState({pin,classId}){ const d=load(); auth(d,pin); const c=d.classes.find(x=>x.id===classId)||d.classes[0];
+      const groups=[]; for(let g=0;g<=c.groups;g++){ const all=d.plans.filter(p=>p.classId===c.id&&p.group==g&&p.unitId===c.unit).sort((a,b)=>b.version-a.version);
+        const rs=(d.results||[]).filter(x=>x.classId===c.id&&x.group==g&&x.unitId===c.unit); groups.push({group:g,plan:all[0]||null,history:all.slice(1),result:rs.length?rs[rs.length-1]:null}); }
+      return {classes:d.classes,cls:c,groups}; },
+    setUnit({pin,classId,unitId}){ const d=load(); auth(d,pin); d.classes.find(x=>x.id===classId).unit=unitId; save(d); return {ok:true}; },
+    setCondition({pin,classId,condition}){ const d=load(); auth(d,pin); d.classes.find(x=>x.id===classId).condition=condition; save(d); return {ok:true}; },
+    setResult({pin,classId,group,unitId,level}){ const d=load(); auth(d,pin); (d.results||(d.results=[])).push({classId,group,unitId,level,at:Date.now()}); save(d); return {ok:true}; },
+    buildAnalysis({pin}){ auth(load(),pin); throw new Error('示範模式沒有試算表，部署到 Apps Script 後才能產生分析表'); },
+    clearDemo({pin,classId,unitId}){ const d=load(); auth(d,pin); d.plans=d.plans.filter(p=>!(p.classId===classId&&p.group==DEMO&&p.unitId===unitId)); d.results=(d.results||[]).filter(x=>!(x.classId===classId&&x.group==DEMO&&x.unitId===unitId)); save(d); return {ok:true}; },
+    review({pin,planId,status,feedback}){ const d=load(); auth(d,pin); const p=d.plans.find(x=>x.planId===planId); if(!p) throw new Error('找不到這份規劃');
+      p.status=status; p.feedback=feedback; p.reviewedAt=Date.now(); save(d); return p; }
+  };
+})();
+
+/* ============ 共用工具 ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={ get(k){ try{ return JSON.parse(localStorage.getItem('spike-irs-'+k)); }catch(e){ return null; } },
+              set(k,v){ try{ localStorage.setItem('spike-irs-'+k,JSON.stringify(v)); }catch(e){} },
+              del(k){ try{ localStorage.removeItem('spike-irs-'+k); }catch(e){} } };
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2600); }
+const STATUS={none:['尚未送出','s-none'],pending:['等待審核','s-pending'],revise:['需要修改','s-revise'],approved:['已通過','s-approved']};
+const chip=s=>{ const [t,c]=STATUS[s||'none']; return `<span class="chip ${c}">${t}</span>`; };
+function ago(ts){ if(!ts) return ''; const s=Math.max(0,Math.round((Date.now()-ts)/1000)); return s<60?`${s} 秒前`:`${Math.floor(s/60)} 分 ${s%60} 秒前`; }
+let pollTimer=null; function poll(fn,ms){ clearInterval(pollTimer); pollTimer=fn?setInterval(fn,ms):null; }
+
+/* ---------- 積木裝飾：bricks([[欄, 層, 凸點數, 顏色], ...]) 由下往上疊，只做裝飾 ---------- */
+const BRICK = { red:['#D7261E','#A51D17'], yellow:['#FFD500','#C9A800'], blue:['#0057B8','#00418A'], green:['#00A14B','#007A39'], white:['#F4F4F2','#C8C8C4'] };
+function bricks(list, cls=''){
+  const U=16, H=12, rows=Math.max(...list.map(b=>b[1]))+1, cols=Math.max(...list.map(b=>b[0]+b[2]));
+  const W=cols*U+2, TH=rows*H+6;
+  const body=list.slice().sort((a,b)=>a[1]-b[1]).map(([x,r,n,c])=>{ const [f,d]=BRICK[c], X=x*U+1, Y=TH-(r+1)*H;
+    let st=''; for(let i=0;i<n;i++) st+=`<rect x="${X+i*U+3}" y="${Y-4}" width="10" height="5" rx="1.2" fill="${f}" stroke="${d}" stroke-width="0.8"/>`;
+    return st+`<rect x="${X}" y="${Y}" width="${n*U}" height="${H}" rx="2" fill="${f}" stroke="${d}" stroke-width="0.8"/><rect x="${X+1}" y="${Y+H-3}" width="${n*U-2}" height="2" rx="1" fill="${d}" opacity="0.5"/>`; }).join('');
+  return `<svg class="bricks ${cls}" viewBox="0 -2 ${W} ${TH+2}" width="${W}" height="${TH+2}" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+function header(right){
+  return `<div class="topbar"><div class="brand"><div class="brand-mark"><i></i><i></i><i></i><i></i></div>SPIKE 任務規劃台</div>${right||''}</div>
+  ${LIVE?'':`<div class="demo">示範模式：資料只存在這台電腦的瀏覽器。可以開兩個分頁，一個當學生、一個當老師（教師密碼 1234）。
+  <button class="btn ghost small" onclick="Mock_reset()">清空示範資料</button></div>`}`;
+}
+function Mock_reset(){ store.del('demo'); try{ localStorage.removeItem('spike-irs-demo'); }catch(e){} store.del('session'); location.reload(); }
+
+/* ============ 場地圖（單位：公分，底圖 180 × 90） ============
+   mapBase()：印刷用的底圖內容，網站與印刷檔共用同一份
+   zoneFig()：把某一區放大，再疊上道具與任務車，做成任務說明的示意圖 */
+const MAPC = { red:'#D7261E', yellow:'#FFD500', green:'#00A14B', blue:'#0057B8', black:'#111111', guide:'#9A9A9A', soft:'#EFEDE6', ink:'#3B3F44' };
+const MAP_FONT = '"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const ZONES = {
+  parking:    { box:[2,28,38,62],  name:'倒車車庫' },
+  tunnel:     { box:[42,2,88,28],  name:'隧道' },
+  counter:    { box:[2,2,38,26],   name:'計數站' },
+  room:       { box:[42,32,86,58], name:'掃地房間' },
+  restaurant: { box:[130,2,48,88], name:'餐廳' }
+};
+const ROOM_ITEMS = [[76,77],[94,77],[92,61],[74,61],[72,45],[90,45]];
+const TABLE_Y = [56,42,28,14];
+const TABLE_COLORS = ['red','yellow','green','blue'];
+
+function mapBase(){
+  const C=MAPC, t=(x,y,s,txt,o='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${C.guide}" font-family='${MAP_FONT}' ${o}>${txt}</text>`;
+  const dashed=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${C.guide}" stroke-width="0.25" stroke-dasharray="1.2 0.8"/>`;
+  let s=`<rect x="0" y="0" width="180" height="90" fill="#FFFFFF"/>`;
+
+  /* 計數站：左上 */
+  s+=t(4,3.4,1.8,'計數站');
+  s+=dashed(6,5,16,20)+t(14,15.6,1.5,'偵測器','text-anchor="middle"');
+  s+=`<rect x="26" y="4" width="10" height="22" fill="${C.soft}"/>`;
+  s+=`<path d="M29 9l2 2 2-2M29 14l2 2 2-2M29 19l2 2 2-2" fill="none" stroke="${C.guide}" stroke-width="0.4"/>`+t(31,6.6,1.4,'走道','text-anchor="middle"');
+
+  /* 倒車車庫：左下 */
+  s+=t(4,29.4,1.8,'倒車車庫');
+  s+=dashed(12,31,18,19)+t(21,41,1.5,'起點','text-anchor="middle"');
+  s+=`<rect x="11" y="52" width="20" height="10" fill="${C.green}"/><rect x="11" y="62" width="20" height="10" fill="${C.yellow}"/><rect x="11" y="72" width="20" height="10" fill="${C.red}"/>`;
+  s+=dashed(9,82,24,4)+t(21,84.6,1.4,'牆（放紙箱）','text-anchor="middle"');
+  [[52,'30'],[62,'20'],[72,'10']].forEach(([y,d])=>{ s+=`<line x1="31.5" y1="${y}" x2="33.5" y2="${y}" stroke="${C.guide}" stroke-width="0.25"/>`+t(34,y+0.5,1.3,d+' cm'); });
+
+  /* 隧道：上方 */
+  s+=t(44,3.4,1.8,'隧道');
+  s+=dashed(44,7,18,18)+t(53,13,1.5,'起點','text-anchor="middle"');
+  s+=`<rect x="62" y="15" width="58" height="2" fill="${C.black}"/>`;
+  s+=`<rect x="68" y="8" width="2" height="16" fill="${C.yellow}"/><rect x="106" y="8" width="2" height="16" fill="${C.blue}"/>`;
+  s+=dashed(72,5,32,22)+t(88,7.6,1.4,'隧道（放紙箱）','text-anchor="middle"');
+  s+=dashed(110,7,18,18)+t(119,13,1.5,'停車區','text-anchor="middle"');
+
+  /* 掃地房間：中間 */
+  s+=t(44,32.4,1.8,'掃地房間');
+  s+=`<rect x="45" y="35" width="80" height="52" fill="none" stroke="${C.red}" stroke-width="3"/>`;
+  s+=dashed(48,69,18,16)+t(57,72,1.4,'充電座','text-anchor="middle"');
+  s+=`<rect x="104" y="38" width="16" height="14" fill="${C.green}"/>`+`<text x="112" y="41" font-size="1.4" fill="#FFFFFF" text-anchor="middle" font-family='${MAP_FONT}'>集中區</text>`;
+  ROOM_ITEMS.forEach(([x,y])=>{ s+=`<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#BDBDBD" stroke-width="0.25"/>`; });
+  s+=`<path d="M62 77H107A8 8 0 0 0 107 61H64A8 8 0 0 1 64 45H104" fill="none" stroke="${C.black}" stroke-width="2"/>`;
+
+  /* 餐廳：右側 */
+  s+=t(132,3.4,1.8,'餐廳');
+  s+=dashed(138,68,16,20)+t(146,86.4,1.4,'廚房','text-anchor="middle"');
+  s+=`<rect x="145" y="8" width="2" height="64" fill="${C.black}"/>`;
+  TABLE_Y.forEach((y,i)=>{
+    s+=`<rect x="146" y="${y-1}" width="10" height="2" fill="${C.black}"/>`;
+    s+=`<rect x="137" y="${y-3}" width="6" height="6" fill="${C[TABLE_COLORS[i]]}"/>`;
+    s+=`<rect x="160" y="${y-6}" width="16" height="12" fill="#F3E9D8" stroke="${C.guide}" stroke-width="0.25"/>`;
+    s+=`<text x="168" y="${y+1.2}" font-size="3.2" font-weight="700" fill="${C.ink}" text-anchor="middle" font-family='${MAP_FONT}'>${i+1}</text>`;
+  });
+  return s;
+}
+
+/* 任務車俯視圖：(cx,cy) 為車身中心，rot 0＝車頭朝上、90＝朝右 */
+function mapCar(cx,cy,rot,o={}){
+  const I=MAPC.ink;
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot||0})">
+    ${o.light?`<path d="M-5-9L-9-20H9L5-9Z" fill="#FFD500" opacity="0.55"/>`:''}
+    ${o.scoop?`<path d="M-7-9V-15M7-9V-15M-7-9H7" fill="none" stroke="${I}" stroke-width="1"/>`:''}
+    <rect x="-9" y="1" width="2.4" height="7" rx="0.8" fill="${I}"/><rect x="6.6" y="1" width="2.4" height="7" rx="0.8" fill="${I}"/>
+    <rect x="-7" y="-9" width="14" height="18" rx="1.6" fill="#FFFFFF" stroke="${I}" stroke-width="0.6"/>
+    <rect x="-4.5" y="-5" width="9" height="11" rx="1.2" fill="#FFD500" stroke="#B89A00" stroke-width="0.3"/>
+    <rect x="-3" y="-3.6" width="6" height="5" rx="0.6" fill="#2B2F33"/>
+    <path d="M-2-9.6L0-12 2-9.6Z" fill="${I}"/>
+    ${o.cargo?`<rect x="-2.4" y="2" width="4.8" height="3.2" rx="0.5" fill="#F08A24" stroke="#9A5210" stroke-width="0.3"/>`:''}
+  </g>`;
+}
+const mapBrick=(x,y,c='#F08A24')=>`<rect x="${x-1.8}" y="${y-1.2}" width="3.6" height="2.4" rx="0.4" fill="${c}" stroke="#7A4A12" stroke-width="0.25"/>`;
+const mapBadge=(x,y,txt)=>`<g><rect x="${x-4}" y="${y-4}" width="8" height="8" rx="1.6" fill="#2B2F33"/><text x="${x}" y="${y+1.9}" font-size="5.2" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family='${MAP_FONT}'>${txt}</text></g>`;
+const mapPerson=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="3.2" fill="#6B5BB0"/><circle cx="${x}" cy="${y}" r="1.5" fill="#F4D7C3"/></g>`;
+const mapBeep=(x,y,n)=>Array.from({length:n},(_,i)=>`<path d="M${x-2-i*1.6} ${y+2+i*1.6}A${3+i*2.2} ${3+i*2.2} 0 0 0 ${x+2+i*1.6} ${y+2+i*1.6}" fill="none" stroke="#D7261E" stroke-width="0.6" stroke-linecap="round"/>`).join('');
+
+/* 各區固定出現的道具 */
+const ZONE_PROPS = {
+  parking:    ()=>`<rect x="9" y="82" width="24" height="4" fill="#B9A58A" stroke="#7A6A52" stroke-width="0.4"/>`,
+  tunnel:     ()=>'',
+  counter:    ()=>'',
+  room:       ()=>'',
+  restaurant: ()=>''
+};
+const tunnelRoof=()=>`<rect x="72" y="5" width="32" height="22" fill="#B9A58A" fill-opacity="0.5" stroke="#7A6A52" stroke-width="0.5"/>`;
+
+/* 每個單元的步驟圖：cap 是圖說，draw 回傳疊在底圖上的 SVG */
+const UNIT_FRAMES = {
+  u0:[ {cap:'從起點倒車', draw:()=>mapCar(21,40,0)+`<path d="M21 51v6m-2-2 2 2 2-2" fill="none" stroke="${MAPC.ink}" stroke-width="0.7"/>`},
+       {cap:'越靠近，嗶得越快', draw:()=>mapCar(21,58,0)+mapBeep(21,68,3)},
+       {cap:'碰到牆之前停下', draw:()=>mapCar(21,71,0)} ],
+  u1:[ {cap:'從起點出發', draw:()=>mapCar(53,16,90)+tunnelRoof()},
+       {cap:'進隧道：開燈', draw:()=>mapCar(84,16,90,{light:true})+tunnelRoof()},
+       {cap:'出隧道：關燈、停車', draw:()=>tunnelRoof()+mapCar(119,16,90)} ],
+  u2:[ {cap:'還沒有人', draw:()=>mapCar(14,15,0)+mapBadge(14,15,'0')},
+       {cap:'1 個人經過', draw:()=>mapCar(14,15,0)+mapBadge(14,15,'1')+mapPerson(31,15)},
+       {cap:'又 1 個人經過', draw:()=>mapCar(14,15,0)+mapBadge(14,15,'2')+mapPerson(31,22)+mapPerson(31,10)} ],
+  u3:[ {cap:'垃圾散在房間裡', draw:()=>ROOM_ITEMS.map(p=>mapBrick(p[0],p[1])).join('')+mapCar(57,77,90,{scoop:true})},
+       {cap:'把垃圾推著走', draw:()=>ROOM_ITEMS.slice(2).map(p=>mapBrick(p[0],p[1])).join('')+mapCar(100,61,270,{scoop:true})+mapBrick(88,59.5)+mapBrick(88,62.5)},
+       {cap:'全部推到集中區', draw:()=>[[108,43],[112,43],[116,43],[108,48],[112,48],[116,48]].map(p=>mapBrick(p[0],p[1])).join('')+mapCar(92,45,90,{scoop:true})} ],
+  u4:[ {cap:'按按鈕選桌號', draw:()=>mapCar(146,78,0,{cargo:true})+mapBadge(160,78,'3')},
+       {cap:'送到那一桌', draw:()=>mapCar(146,38,0,{cargo:true})+mapBadge(160,78,'3')},
+       {cap:'回到廚房', draw:()=>mapCar(146,78,0)+mapBrick(168,24)} ]
+};
+
+function zoneFig(zone, overlay, label){
+  const [x,y,w,h]=ZONES[zone].box;
+  return `<svg viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${label||ZONES[zone].name}" style="aspect-ratio:${w}/${h}">${mapBase()}${ZONE_PROPS[zone]()}${overlay||''}</svg>`;
+}
+/* 位置圖：整張底圖，標出這個單元在哪裡 */
+function locatorFig(zone){
+  const [x,y,w,h]=ZONES[zone].box;
+  return `<svg viewBox="0 0 180 90" role="img" aria-label="整張地圖上的位置" style="aspect-ratio:2/1">${mapBase()}
+    <path d="M0 0H180V90H0Z M${x} ${y}V${y+h}H${x+w}V${y}Z" fill="#FFFFFF" fill-opacity="0.72" fill-rule="evenodd"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#E0A800" stroke-width="1.2" rx="1.5"/></svg>`;
+}
+
+/* ============ 學生端 ============ */
+const S={ session:store.get('session'), state:null, view:null, draft:null };
+
+function render(){ if(location.hash==='#teacher'||S.teacher) return renderTeacher(); renderStudent(); }
+
+async function renderJoin(){
+  poll(null);
+  const app=$('#app'); app.className='wrap';
+  app.innerHTML=header()+`<div class="card stack join-card" style="margin-top:20px">${bricks([[0,0,2,'blue'],[2,0,2,'red'],[1,1,2,'yellow']])}<h1>加入小組</h1><div id="joinBody" class="muted">讀取班級中…</div></div>
+  <p style="margin-top:24px;text-align:center"><button class="btn ghost" onclick="goTeacher()">教師登入</button></p>`;
+  let classes=[]; try{ classes=await call('listClasses'); }catch(e){ $('#joinBody').innerHTML=`<p class="err">讀不到班級資料：${esc(e)}</p>`; return; }
+  let pick={classId:classes[0]&&classes[0].id, group:null};
+  const draw=()=>{ const c=classes.find(x=>x.id===pick.classId);
+    $('#joinBody').innerHTML=`<div class="stack">
+      <div><label for="cls">班級</label><select id="cls">${classes.map(x=>`<option value="${x.id}" ${x.id===pick.classId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label>組別</label><div class="groups">${Array.from({length:c?c.groups:0},(_,i)=>`<button class="groupbtn num" aria-pressed="${pick.group===i+1}" data-g="${i+1}">${i+1}</button>`).join('')}</div>
+        <button class="groupbtn demo" aria-pressed="${pick.group===DEMO}" data-g="${DEMO}">示範<small>老師上課示範用</small></button><div id="gErr" class="err" hidden>請選一個組別</div></div>
+      <div><label for="names">組員名字</label><input id="names" type="text" placeholder="王小明 林小華" value="${esc(pick.names||'')}"><div id="nErr" class="err" hidden>請寫上至少一位組員的名字</div></div>
+      <div><button class="btn primary" id="joinBtn">加入</button></div></div>`;
+    $('#cls').onchange=e=>{ pick.classId=e.target.value; pick.group=null; pick.names=$('#names').value; draw(); };
+    document.querySelectorAll('.groupbtn').forEach(b=>b.onclick=()=>{ pick.group=+b.dataset.g; pick.names=$('#names').value; draw(); });
+    $('#names').oninput=()=>$('#nErr').hidden=true;
+    $('#joinBtn').onclick=async()=>{ let names=$('#names').value.trim();
+      if(!names && pick.group===DEMO) names='老師';
+      $('#gErr').hidden=pick.group!=null; $('#nErr').hidden=!!names; if(pick.group==null||!names) return;
+      const members=names.split(/[、,，\s]+/).filter(Boolean);
+      try{ await call('join',{classId:pick.classId,group:pick.group,members}); }catch(e){ toast(e); return; }
+      S.session={classId:pick.classId,className:c.name,group:pick.group,members}; store.set('session',S.session); S.view=null; renderStudent(); };
+  };
+  draw();
+}
+
+async function renderStudent(){
+  if(!S.session) return renderJoin();
+  if(S.view==='planner') return;            // 規劃中不打斷
+  try{ S.state=await call('studentState',{classId:S.session.classId,group:S.session.group}); }
+  catch(e){ $('#app').innerHTML=header()+`<div class="card"><p class="err">連線失敗：${esc(e)}</p><button class="btn" onclick="renderStudent()">重試</button></div>`; return; }
+  const st=S.state, u=unitById(st.unit), p=st.plan;
+  if(!u){ S.view=null; return paint(`<div class="card status-hero"><div class="hero-bricks bob" style="display:flex;justify-content:center;padding-top:24px"><div style="position:relative">${bricks([[0,0,4,'blue'],[1,1,2,'green']])}<div class="lift" style="position:absolute;left:50%;top:-24px;margin-left:-17px">${bricks([[0,0,2,'yellow']])}</div></div></div><p class="big">等老師發任務</p></div>`, 5000); }
+  if(S.unitSeen!==u.id){ S.unitSeen=u.id; S.view=null; }
+  if(!p || (p.status==='revise' && S.view==='intro')) return paintIntro(u);
+  if(p.status==='pending') return paint(`<div class="card status-hero hero-pend"><div class="pulse"></div><p class="big">送出了！等老師看</p><p class="sub">第 <span class="num">${p.version}</span> 版・${ago(p.submittedAt)}送出</p></div>${planSummary(p,u)}`, 4000);
+  if(p.status==='revise') return paint(`<div class="card status-hero hero-rev"><p class="big">需要修改</p><p class="sub">第 <span class="num">${p.version}</span> 版</p></div>
+     <div class="card stack"><h3>老師說</h3><div class="feedback rev">${esc(p.feedback||'請再檢查一下規劃。')}</div></div>
+     <div class="cta"><button class="btn primary big" onclick="openPlanner(true)">去修改 →</button></div>${planSummary(p,u)}`, 6000);
+  if(p.status==='approved') return paint(approvedView(p,u), 8000);
+}
+function paint(body, ms){
+  const s=S.session;
+  $('#app').className='wrap';
+  $('#app').innerHTML=header(`<div class="who">${esc(s.className)}・${gName(s.group)}・${esc(s.members.join('、'))} <button class="btn ghost small" onclick="leave()">換組</button></div>`)+`<div class="stack">${body}</div>`;
+  poll(ms?renderStudent:null, ms);
+}
+function leave(){ store.del('session'); S.session=null; S.view=null; renderJoin(); }
+
+/* ---------- 裝置圖示（依 SPIKE Prime 實體外觀簡化） ---------- */
+function deviceIcon(type){
+  const W='#FFFFFF', G='#3B3F44', L='#9AA0A6', Y='#FFD500';
+  const box=inner=>`<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">${inner}</svg>`;
+  if(type==='motor') return box(`<rect x="6" y="10" width="36" height="28" rx="5" fill="${W}" stroke="${G}" stroke-width="2"/><circle cx="24" cy="24" r="9" fill="${G}"/><rect x="22.5" y="18" width="3" height="12" fill="${W}"/><rect x="18" y="22.5" width="12" height="3" fill="${W}"/>`);
+  if(type==='color') return box(`<rect x="10" y="8" width="28" height="32" rx="5" fill="${G}"/><rect x="14" y="12" width="20" height="24" rx="3" fill="${W}"/><circle cx="24" cy="24" r="7" fill="${G}"/><circle cx="24" cy="24" r="3.5" fill="#E24B4A"/>`);
+  if(type==='distance') return box(`<rect x="4" y="12" width="40" height="24" rx="6" fill="${W}" stroke="${G}" stroke-width="2"/><circle cx="15" cy="24" r="8" fill="${G}"/><circle cx="33" cy="24" r="8" fill="${G}"/><circle cx="15" cy="24" r="3" fill="${L}"/><circle cx="33" cy="24" r="3" fill="${L}"/>`);
+  if(type==='force') return box(`<rect x="10" y="16" width="28" height="22" rx="4" fill="${W}" stroke="${G}" stroke-width="2"/><rect x="17" y="8" width="14" height="10" rx="3" fill="${G}"/><circle cx="24" cy="28" r="4" fill="${L}"/>`);
+  return box(`<circle cx="24" cy="24" r="15" fill="none" stroke="${L}" stroke-width="2" stroke-dasharray="4 4"/><text x="24" y="29" text-anchor="middle" font-size="14" fill="${L}">+</text>`);
+}
+function dirIcon(dir){
+  const G='currentColor';
+  const car=`<rect x="6" y="12" width="26" height="10" rx="2" fill="none" stroke="${G}" stroke-width="2"/><circle cx="12" cy="24" r="3" fill="${G}"/><circle cx="26" cy="24" r="3" fill="${G}"/>`;
+  const a={ down:`<path d="M34 14v12m-3-3 3 3 3-3" stroke="${G}" stroke-width="2" fill="none"/>`,
+            front:`<path d="M34 17h8m-3-3 3 3-3 3" stroke="${G}" stroke-width="2" fill="none"/>`,
+            back:`<path d="M4 17h-10m3-3-3 3 3 3" stroke="${G}" stroke-width="2" fill="none"/>`,
+            up:`<path d="M19 10V2m-3 3 3-3 3 3" stroke="${G}" stroke-width="2" fill="none"/>`,
+            side:`<path d="M19 17h0" stroke="${G}"/><circle cx="19" cy="17" r="3" fill="${G}"/>` }[dir];
+  return `<svg viewBox="-8 0 52 30" width="36" height="21" aria-hidden="true">${car}${a}</svg>`;
+}
+/* 集線器正面圖：黃色外框、5×5 矩陣燈、中央按鈕 */
+function hubSvg(){
+  let dots=''; for(let r=0;r<5;r++) for(let c=0;c<5;c++) dots+=`<rect x="${44+c*16}" y="${48+r*16}" width="10" height="10" rx="2" fill="${(r===1||r===3)&&(c===1||c===3)||r===4&&c>0&&c<4?'#FFFFFF':'#4A4F55'}"/>`;
+  return `<svg viewBox="0 0 168 240" width="100%" role="img" aria-label="SPIKE 集線器">
+    <rect x="12" y="8" width="144" height="224" rx="18" fill="#FFD500" stroke="#B89A00" stroke-width="2"/>
+    <rect x="26" y="22" width="116" height="196" rx="10" fill="#FFFFFF"/>
+    <rect x="36" y="40" width="96" height="96" rx="6" fill="#2B2F33"/>${dots}
+    <circle cx="84" cy="170" r="16" fill="#E9E9E9" stroke="#B8B8B8" stroke-width="2"/><circle cx="84" cy="170" r="7" fill="#FFFFFF" stroke="#B8B8B8"/>
+    <rect x="44" y="163" width="16" height="14" rx="3" fill="#E9E9E9"/><rect x="108" y="163" width="16" height="14" rx="3" fill="#E9E9E9"/>
+    ${[['A',58],['C',120],['E',182]].map(([p,y])=>`<rect x="0" y="${y-16}" width="22" height="32" rx="4" fill="#3B3F44"/><text x="11" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">${p}</text>`).join('')}
+    ${[['B',58],['D',120],['F',182]].map(([p,y])=>`<rect x="146" y="${y-16}" width="22" height="32" rx="4" fill="#3B3F44"/><text x="157" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#FFFFFF">${p}</text>`).join('')}
+  </svg>`;
+}
+
+/* ---------- 任務說明（流程 1） ---------- */
+function paintIntro(u){
+  if(S.view==='intro' && S.introFor===u.id && $('.intro')) return;   /* 已經顯示同一個任務，不重畫 */
+  S.view='intro'; S.introFor=u.id;
+  const [,,zw,zh]=ZONES[u.zone].box, wide=zw/zh>2;
+  paint(`<div class="card stack intro">
+    <span class="step">${esc(u.title)}</span>
+    <p class="mission">${esc(u.task)}</p>
+    <div class="frames ${wide?'wide':''}">${UNIT_FRAMES[u.id].map((f,i)=>`<figure class="frame"><div class="mapbox">${zoneFig(u.zone,f.draw(),f.cap)}</div><figcaption><span class="wn num">${i+1}</span>${esc(f.cap)}</figcaption></figure>`).join('')}</div>
+    <figure class="frame loc"><div class="mapbox">${locatorFig(u.zone)}</div><figcaption class="muted">黃框是這個任務在大地圖上的位置</figcaption></figure>
+  </div>
+  <div class="cta"><button class="btn primary big" onclick="openPlanner(${!!(S.state.plan)})">開始規劃 →</button></div>`, 8000);
+}
+
+/* ---------- 規劃器（流程 2～3） ---------- */
+let wid=0; const newWork=(text='')=>({id:'w'+Date.now().toString(36)+(wid++),text});
+function blankPorts(){ const o={}; SENSOR_PORTS.forEach(p=>o[p]={sensor:'',dir:'',use:''}); return o; }
+function openPlanner(fromPrev){
+  const u=unitById(S.state.unit), exp=S.state.condition==='exp', prev=S.state.plan;
+  const key='draft-'+S.session.classId+'-'+S.session.group+'-'+u.id;
+  let d=(fromPrev&&prev&&prev.data)||store.get(key);
+  if(!d||!d.works) d={works:[newWork(),newWork(),newWork()],ports:blankPorts(),motorUse:'',builtin:{button:false,gyro:false,matrix:false},builtinUse:'',alternatives:'',reason:'',match:{}};
+  if(!exp){ const keepUse=p=>(d.ports[p]&&d.ports[p].use)||''; const old=d.ports; d.ports=blankPorts(); u.locked.forEach(l=>d.ports[l.port]={sensor:l.sensor,dir:l.dir,use:keepUse(l.port)}); }
+  S.draft=d; S.draftKey=key; S.view='planner'; poll(null); drawPlanner();
+}
+/* 學生寫過的所有用途，給第 3 步配對 */
+function usesOf(d){
+  const out=[];
+  SENSOR_PORTS.forEach(p=>{ const s=d.ports[p]; if(s&&s.sensor) out.push({id:p,tag:p,icon:s.sensor,name:SENSORS[s.sensor],text:s.use}); });
+  out.push({id:'M',tag:'C+D',icon:'motor',name:'馬達',text:d.motorUse});
+  if(Object.values(d.builtin||{}).some(Boolean)) out.push({id:'H',tag:'主機',icon:'',name:Object.entries(d.builtin).filter(([,v])=>v).map(([k])=>BUILTIN[k]).join('、'),text:d.builtinUse});
+  return out;
+}
+function portSlot(p, side){
+  const exp=S.state.condition==='exp', d=S.draft;
+  if(MOTOR_PORTS[p]) return `<div class="slot ${side} motor"><div class="slotcard"><span class="plabel">${p}</span>${deviceIcon('motor')}<span class="sname">${MOTOR_PORTS[p]}</span></div><div class="bubble-spacer"></div></div>`;
+  const s=d.ports[p], locked=!exp;
+  const opts=`<option value="">（空的）</option>`+Object.entries(SENSORS).map(([k,t])=>`<option value="${k}" ${s.sensor===k?'selected':''}>${t}</option>`).join('');
+  return `<div class="slot ${side} ${s.sensor?'on':''}" id="slot${p}">
+    <div class="slotcard ${locked?'locked':''}">
+      <span class="plabel">${p}</span>${deviceIcon(s.sensor)}
+      <select data-p="${p}" data-f="sensor" aria-label="${p} 埠接什麼" ${locked?'disabled':''}>${opts}</select>
+      ${s.sensor?`<div class="dirs" role="group" aria-label="${p} 埠感測器方向">${Object.entries(DIRS).map(([k,[,t]])=>`<button type="button" class="dir" data-p="${p}" data-dir="${k}" aria-pressed="${s.dir===k}" ${locked?'disabled':''}>${dirIcon(k)}<span>${t}</span></button>`).join('')}</div>`:''}
+    </div>
+    ${s.sensor?`<div class="bubble"><textarea data-p="${p}" data-f="use" placeholder="用來做什麼？" aria-label="${p} 埠用途">${esc(s.use)}</textarea></div>`:'<div class="bubble-spacer"></div>'}
+  </div>`;
+}
+function drawPlanner(){
+  const u=unitById(S.state.unit), exp=S.state.condition==='exp', d=S.draft, bi=d.builtin;
+  const scrollY=window.scrollY;
+  $('#app').className='wrap wide';
+  $('#app').innerHTML=header(`<div class="who">${esc(S.session.className)}・${gName(S.session.group)}</div>`)+`<div class="stack">
+  <div class="sticktop"><div class="missionbar"><div><span class="mb-title">${esc(u.title)}</span><p class="mission sm">${esc(u.task)}</p></div><button class="btn ghost small" onclick="S.view='intro';paintIntro(unitById(S.state.unit))">看場地</button></div>
+  ${S.state.plan&&S.state.plan.status==='revise'?`<div class="revnote" role="note"><b>老師說</b><p>${esc(S.state.plan.feedback||'請再檢查一下規劃。')}</p></div>`:''}</div>
+
+  <div class="card stack"><div class="sh"><span class="sn">1</span><h2>問題分解</h2></div>
+    <p class="muted">把任務拆成一件一件的小工作。<span class="eg">例如「去冰箱拿飲料」→ 打開冰箱、拿出飲料、關上冰箱</span></p>
+    <ol class="works">${d.works.map((w,i)=>`<li><span class="wn num">${i+1}</span><input type="text" data-w="${w.id}" value="${esc(w.text)}" placeholder="工作 ${i+1}" aria-label="工作 ${i+1}">${d.works.length>2?`<button class="btn ghost small" data-wdel="${w.id}" aria-label="刪除工作 ${i+1}">✕</button>`:''}</li>`).join('')}</ol>
+    <div><button class="btn small" id="addW" ${d.works.length>=6?'disabled':''}>＋ 再加一個工作</button></div>
+    <div class="err" id="e_works" hidden></div>
+  </div>
+
+  <div class="card stack"><div class="sh"><span class="sn">2</span><h2>感測器選擇</h2></div>
+    ${exp?'':'<p class="muted">藍色的是老師已經幫你們裝好的感測器。</p>'}
+    <div class="board">
+      <div class="col left">${portSlot('A','left')}${portSlot('C','left')}${portSlot('E','left')}</div>
+      <div class="hubcol">${hubSvg()}
+        <div class="bubble up motorb"><span class="btag">C＋D 馬達</span><textarea data-k="motorUse" placeholder="馬達用來做什麼？" aria-label="C 和 D 馬達的用途">${esc(d.motorUse)}</textarea></div>
+        <div class="builtin">${Object.entries(BUILTIN).map(([k,t])=>`<button type="button" class="bchip" data-b="${k}" aria-pressed="${!!bi[k]}">${t}</button>`).join('')}</div>
+        ${Object.values(bi).some(Boolean)?`<div class="bubble up"><textarea data-k="builtinUse" placeholder="主機的功能用來做什麼？" aria-label="主機內建功能用途">${esc(d.builtinUse)}</textarea></div>`:''}
+      </div>
+      <div class="col right">${portSlot('B','right')}${portSlot('D','right')}${portSlot('F','right')}</div>
+    </div>
+    <div class="err" id="e_ports" hidden></div>
+    ${exp?`<div class="grid2"><div><label for="f_alternatives">還有別的方法嗎？</label><input id="f_alternatives" type="text" data-k="alternatives" placeholder="例如：地上貼黃線" value="${esc(d.alternatives)}"><div class="err" id="e_alternatives" hidden>想一個就好</div></div>
+      <div><label for="f_reason">為什麼選現在這個？</label><input id="f_reason" type="text" data-k="reason" placeholder="例如：比較不會漏掉" value="${esc(d.reason)}"><div class="err" id="e_reason" hidden>還沒寫</div></div></div>`:''}
+  </div>
+
+  <div class="card stack"><div class="sh"><span class="sn">3</span><h2>想一想怎麼做</h2></div>
+    <p class="muted">每一個工作要靠哪些零件？點一下配對，再寫下它們怎麼一起動。<span class="eg">例如「當頭頂有東西，就打開 A、B 的燈」</span></p>
+    <div id="matches"></div>
+    <div class="err" id="e_match" hidden></div>
+  </div>
+  <div class="cta"><button class="btn primary big" id="sendBtn">送給老師 ✓</button></div></div>`;
+  window.scrollTo(0,scrollY);
+  const keep=()=>store.set(S.draftKey,S.draft);
+  document.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{ d[el.dataset.k]=el.value; const e=$('#e_'+el.dataset.k); if(e) e.hidden=true; keep(); drawMatches(); });
+  document.querySelectorAll('[data-w]').forEach(el=>{ el.oninput=()=>{ d.works.find(w=>w.id===el.dataset.w).text=el.value; $('#e_works').hidden=true; keep(); drawMatches(); };
+    el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const i=d.works.findIndex(w=>w.id===el.dataset.w); if(i===d.works.length-1&&d.works.length<6){ d.works.push(newWork()); keep(); drawPlanner(); } const n=document.querySelectorAll('[data-w]')[i+1]; n&&n.focus(); } }; });
+  document.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{ d.works=d.works.filter(w=>w.id!==b.dataset.wdel); delete d.match[b.dataset.wdel]; if(d.plans) delete d.plans[b.dataset.wdel]; keep(); drawPlanner(); });
+  $('#addW').onclick=()=>{ d.works.push(newWork()); keep(); drawPlanner(); const all=document.querySelectorAll('[data-w]'); all[all.length-1].focus(); };
+  document.querySelectorAll('select[data-p]').forEach(el=>el.onchange=()=>{ const p=el.dataset.p, s=d.ports[p]; s.sensor=el.value; if(!el.value){ s.dir=''; Object.keys(d.match).forEach(k=>d.match[k]=d.match[k].filter(x=>x!==p)); } keep(); drawPlanner(); const n=$('#slot'+p+' textarea'); n&&n.focus(); });
+  document.querySelectorAll('textarea[data-p]').forEach(el=>el.oninput=()=>{ d.ports[el.dataset.p].use=el.value; $('#e_ports').hidden=true; keep(); drawMatches(); });
+  document.querySelectorAll('.dir').forEach(b=>b.onclick=()=>{ d.ports[b.dataset.p].dir=b.dataset.dir; keep(); document.querySelectorAll(`.dir[data-p="${b.dataset.p}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b)); $('#e_ports').hidden=true; });
+  document.querySelectorAll('.bchip').forEach(b=>b.onclick=()=>{ bi[b.dataset.b]=!bi[b.dataset.b]; if(!Object.values(bi).some(Boolean)) Object.keys(d.match).forEach(k=>d.match[k]=d.match[k].filter(x=>x!=='H')); keep(); drawPlanner(); });
+  drawMatches();
+  $('#sendBtn').onclick=submitPlan;
+}
+function drawMatches(){
+  const d=S.draft, uses=usesOf(d);
+  $('#matches').innerHTML=`<div class="matches">${d.works.map((w,i)=>{ const m=d.match[w.id]||[]; return `<div class="mrow">
+      <div class="mwork"><span class="wn num">${i+1}</span>${w.text.trim()?esc(w.text):'<span class="muted">（還沒寫）</span>'}</div>
+      <div class="muses">${uses.map(x=>`<button type="button" class="ucard" data-mw="${w.id}" data-mu="${x.id}" aria-pressed="${m.includes(x.id)}">${x.icon?deviceIcon(x.icon):''}<span><b>${esc(x.tag)}</b> ${x.text.trim()?esc(x.text):'<span class="muted">（用途還沒寫）</span>'}</span></button>`).join('')}</div>
+      <div class="mplan"><label for="plan_${w.id}">它們要怎麼一起動？</label><textarea id="plan_${w.id}" data-plan="${w.id}" placeholder="當……的時候，就讓……">${esc((d.plans||{})[w.id]||'')}</textarea></div>
+    </div>`; }).join('')}</div>`;
+  document.querySelectorAll('[data-plan]').forEach(el=>el.oninput=()=>{ (d.plans||(d.plans={}))[el.dataset.plan]=el.value; $('#e_match').hidden=true; store.set(S.draftKey,d); });
+  document.querySelectorAll('.ucard').forEach(b=>b.onclick=()=>{ const w=b.dataset.mw, x=b.dataset.mu, m=d.match[w]||(d.match[w]=[]); const i=m.indexOf(x); i<0?m.push(x):m.splice(i,1); b.setAttribute('aria-pressed',i<0); $('#e_match').hidden=true; store.set(S.draftKey,d); });
+}
+async function submitPlan(){
+  const d=S.draft, exp=S.state.condition==='exp';
+  const show=(id,msg)=>{ const e=$('#e_'+id); e.textContent=msg; e.hidden=!msg; return !msg; };
+  let ok=true;
+  const filled=d.works.filter(w=>w.text.trim());
+  ok=show('works', filled.length<2?'至少拆成兩個工作':(filled.length<d.works.length?'有空白的工作，寫上去或按 ✕ 刪掉':''))&&ok;
+  const used=SENSOR_PORTS.filter(p=>d.ports[p].sensor), hasB=Object.values(d.builtin).some(Boolean);
+  let pe='';
+  if(!d.motorUse.trim()) pe='寫一下 C＋D 馬達用來做什麼';
+  else if(used.some(p=>!d.ports[p].dir)) pe='每個感測器都要選方向（朝下、朝前…）';
+  else if(used.some(p=>!d.ports[p].use.trim())) pe='每個感測器旁邊都要寫用途';
+  else if(hasB&&!d.builtinUse.trim()) pe='寫一下主機的功能用來做什麼';
+  ok=show('ports',pe)&&ok;
+  if(exp) ['alternatives','reason'].forEach(k=>{ const bad=!String(d[k]||'').trim(); $('#e_'+k).hidden=!bad; if(bad) ok=false; });
+  const uses=usesOf(d).map(x=>x.id);
+  const noUse=d.works.filter(w=>!(d.match[w.id]||[]).some(x=>uses.includes(x)));
+  const unused=uses.filter(x=>!d.works.some(w=>(d.match[w.id]||[]).includes(x)));
+  const noPlan=d.works.filter(w=>!String((d.plans||{})[w.id]||'').trim());
+  ok=show('match', noUse.length?'每個工作都要配對到至少一個零件':noPlan.length?'每個工作都要寫「它們要怎麼一起動」':(unused.length?'有零件還沒配對到任何工作，想想它要幫忙做哪件事':''))&&ok;
+  if(!ok){ toast('還有地方沒完成'); const first=document.querySelector('.err:not([hidden])'); first&&first.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  /* 送出前清掉已不存在的配對 */
+  Object.keys(d.match).forEach(k=>{ if(!d.works.some(w=>w.id===k)) delete d.match[k]; else d.match[k]=d.match[k].filter(x=>uses.includes(x)); });
+  $('#sendBtn').disabled=true;
+  try{ await call('submitPlan',{classId:S.session.classId,group:S.session.group,members:S.session.members,unitId:S.state.unit,data:d});
+    store.del(S.draftKey); S.view=null; toast('已送出'); renderStudent(); }
+  catch(e){ $('#sendBtn').disabled=false; toast('送出失敗：'+e); }
+}
+function planSummary(p,u){
+  return `<details class="card"><summary style="cursor:pointer;font-weight:500">我們的規劃（第 ${p.version} 版）</summary><div style="margin-top:12px">${planDetail(p.data||{})}</div></details>`;
+}
+function portLines(d){
+  const ports=d.ports||{}, out=[];
+  SENSOR_PORTS.forEach(p=>{ const s=ports[p]; if(s&&s.sensor) out.push({p,s}); });
+  return out;
+}
+function planDetail(d){
+  if(!d.works) return '<p class="muted">（舊版格式的規劃）</p>';
+  const uses=usesOf(d), byId=Object.fromEntries(uses.map(x=>[x.id,x]));
+  return `<div class="pd">
+    <div class="pdmatch">${d.works.map((w,i)=>`<div class="pmrow"><div class="mwork"><span class="wn num">${i+1}</span>${esc(w.text)}</div>
+      <div class="pmuses">${(d.match[w.id]||[]).map(x=>byId[x]).filter(Boolean).map(x=>`<span class="ptag"><b>${esc(x.tag)}</b>${x.icon&&x.icon!=='motor'?' '+esc(x.name):''}：${esc(x.text)}</span>`).join('')||'<span class="muted">沒有配對</span>'}</div>${(d.plans||{})[w.id]?`<div class="pmplan">${esc(d.plans[w.id])}</div>`:''}</div>`).join('')}</div>
+    <div class="pdports">${portLines(d).map(({p,s})=>`<div class="pdport"><span class="plabel">${p}</span>${deviceIcon(s.sensor)}<div><b>${esc(SENSORS[s.sensor]||s.sensor)}</b>・${esc((DIRS[s.dir]||['',''])[1])}<br>${esc(s.use)}</div></div>`).join('')}
+      <div class="pdport"><span class="plabel">C+D</span>${deviceIcon('motor')}<div><b>馬達</b><br>${esc(d.motorUse)}</div></div>
+      ${byId.H?`<div class="pdport"><span class="plabel">主機</span><div><b>${esc(byId.H.name)}</b><br>${esc(d.builtinUse)}</div></div>`:''}</div>
+    ${d.alternatives||d.reason?`<dl class="kv">${d.alternatives?`<dt>別的方法</dt><dd>${esc(d.alternatives)}</dd>`:''}${d.reason?`<dt>選擇理由</dt><dd>${esc(d.reason)}</dd>`:''}</dl>`:''}</div>`;
+}
+function approvedView(p,u){
+  const exp=S.state.condition==='exp', lines=portLines(p.data||{});
+  return `<div class="card status-hero" style="background:var(--ok-soft);border-color:var(--ok)">${bricks([[0,0,2,'red'],[2,0,2,'blue'],[1,1,2,'yellow'],[1.5,2,1,'green']],'hero-bricks')}<p class="big" style="color:var(--ok)">通過！去拿機器 →</p>
+    ${p.feedback?`<div class="feedback" style="text-align:left;max-width:560px;margin:12px auto 0">${esc(p.feedback)}</div>`:''}</div>
+  <div class="card stack"><h3>${exp?'照這樣接線、安裝':'領取已裝好的任務車'}</h3>
+    <div class="pdports">${lines.map(({p,s})=>`<div class="pdport"><span class="plabel">${p}</span>${deviceIcon(s.sensor)}<div><b>${esc(SENSORS[s.sensor])}</b><br>${dirIcon(s.dir)} ${esc(DIRS[s.dir][1])}</div></div>`).join('')}</div>
+    <p class="muted">接好後，先在 SPIKE 程式的連線狀態看看每個感測器有沒有讀值。</p>
+  </div>`;
+}
+/* ============ 課程瀏覽器：各單元教材（老師可直接修改這一段） ============
+   sessions 的每一列：[分鐘, 活動, 教學內容, 實驗組／對照組差異, 蒐集的資料]
+   兩組的差異只寫「相同」時，畫面上會淡化顯示；每一節的分鐘數合計要等於 40 */
+const COURSE = {
+  u0: {
+    tag:'測試單元', periods:2, weeks:'第 2–3 週',
+    note:'這個單元的資料不列入正式分析，用來讓學生熟悉任務規劃台與課堂流程，也讓研究者檢查工具與程序。',
+    scene:'爸媽倒車時，車子會發出嗶嗶聲，越靠近牆嗶得越急。車子怎麼知道後面有牆？',
+    goals:['能把一句話的任務拆成數個小工作。','能說出「離牆的距離」和「嗶聲快慢、停車」之間的對應關係。','熟悉任務規劃台的操作與「規劃 → 審核 → 拿機器」的課堂流程。'],
+    ct:'問題分解；用連續變化的讀值決定不同動作（多段條件判斷）。',
+    field:'倒車車庫（底圖左下）。綠、黃、紅三個色區分別代表離牆 30、20、10 cm 以內。',
+    props:['紙箱 1 個當牆（寬 24 cm 以上、高 15 cm 以上），放在底圖「牆」的位置。'],
+    lockText:'F 埠・距離感測器・朝後',
+    works:['倒車往後走','知道離牆多遠','越近嗶得越快','在牆前停車'],
+    probe:'把車尾對著牆，分別放在綠、黃、紅色區的邊緣，記下距離讀值。',
+    prep:['底圖鋪好，倒車車庫區清空','紙箱牆放在底圖的「牆」位置','對照組預組車 8 台：F 埠接距離感測器、朝後','實驗組底盤 8 台，顏色、距離、按壓感測器各 8 顆','學生平板登入 SPIKE App，並開好任務規劃台（投影 QR Code）','試誤紀錄表每組 1 張','教師端：確認兩班的組別條件，派發「0 倒車雷達」'],
+    sols:[
+      {name:'距離感測', sensor:'距離感測器・朝後', logic:'重複執行：距離小於 30 慢嗶、小於 20 快嗶、小於 10 停車。', good:'牆移動位置也有效，最接近真實倒車雷達。', issue:'感測器被車身零件擋住；太靠近（約 4 cm 內）讀值不穩。', lock:true},
+      {name:'地面色區', sensor:'顏色感測器・朝下', logic:'看到綠色開始嗶、黃色嗶更快、紅色停車。', good:'接續五下的色卡課程，容易上手。', issue:'牆一移動就失效；感測器在車頭，和車尾差了一個車身長。'},
+      {name:'保險桿', sensor:'按壓感測器・朝後', logic:'被壓到就停車。', good:'程式最短。', issue:'停下時已經撞到牆，用來討論「碰到才停」為什麼不夠。'},
+      {name:'不用感測器', sensor:'無', logic:'後退固定的距離或圈數後停車。', good:'不必安裝感測器。', issue:'起點放歪或牆移動就失準，用來引導「為什麼需要感測器」。'}],
+    levels:[['碰到牆之前停下','連續 3 次倒車都沒有碰到牆。'],['越近嗶得越快','至少有兩種不同快慢的嗶聲，且順序正確。'],['牆換位置也能停好','老師把牆往前移 10 cm，車子仍停在牆前 5 cm 以內。']],
+    asks:['車子要怎麼「知道」自己離牆多遠？有幾種方法？','如果牆的位置每次都不一樣，哪一種方法還能用？','「碰到才停」和「碰到之前停」差在哪裡？'],
+    tips:['這是測試單元，重點是流程順不順。記下學生在任務規劃台卡住的地方，第 2 節最後收集他們的意見。','距離感測器在約 4 cm 內讀值不穩，學生把停車門檻設得太小時，可以請他們先看連線狀態的讀值。','朝後安裝時，先確認感測器前方沒有被車身零件擋住。','挑戰等級要把牆往前移，正好讓「地面色區」的組別發現方法的限制，是很好的討論素材。'],
+    sessions:[
+      {title:'第 1 節　認識流程與規劃', std:1},
+      {title:'第 2 節　實作、測試與流程檢討', rows:[
+        [3,'回顧規劃','打開任務規劃台，查看已通過的規劃與接線表。','相同','—'],
+        [22,'編寫程式、試誤修正','先完成「牆前停車」，再加入嗶聲。每次上場測試後，在試誤紀錄表寫下「預期／實際／修改了什麼」。','相同（兩組的測試時間相同）','試誤紀錄表、程式檔'],
+        [8,'挑戰與比較','老師把牆往前移 10 cm，請各組再跑一次。全班討論：哪些解法還有效？為什麼？','實驗組：比較各組選的感測器。\n對照組：討論距離感測器為什麼不怕牆移動。','任務達成等級、觀察紀錄'],
+        [5,'流程回饋','請學生說說任務規劃台哪裡看不懂、哪一步最花時間。學生的意見用來修正工具與流程。','相同','研究者檢核紀錄'],
+        [2,'收拾','存檔、歸還器材。','相同','程式檔']]}]
+  },
+  u1: {
+    tag:'正式單元', periods:3, weeks:'第 4–6 週',
+    scene:'汽車開進隧道時會自動打開頭燈，出了隧道又自動關掉。車子怎麼知道自己進了隧道？',
+    goals:['能把任務拆成「前進、進隧道開燈、出隧道關燈、停車」等小工作。','能依任務需求選擇感測器與安裝方向，並說明理由。','能處理「開始」和「結束」兩個不同的觸發時機。'],
+    ct:'問題分解；事件觸發（進入與離開兩個時機）；依需求選擇感測器。',
+    field:'隧道（底圖上方）。黃線是隧道入口、藍線是隧道出口。',
+    props:['紙箱隧道：內寬約 22 cm、內高約 20 cm、長 32 cm，放在底圖的隧道虛線框。','隧道頂部內側保持平整，距離感測器的讀值才穩定。'],
+    lockText:'A 埠・顏色感測器・朝下',
+    works:['沿著路往前開','發現進隧道就開燈','發現出隧道就關燈','到停車區停車'],
+    probe:'把感測器放到白底、黑線、黃線、藍線上（或隧道內外），記下讀到的顏色或距離。',
+    prep:['紙箱隧道放在底圖的隧道虛線框，量一下內高是否比車頂感測器高約 5 cm','用顏色感測器實測黃線、藍線，確認讀得到顏色','對照組預組車 8 台：A 埠接顏色感測器、朝下','實驗組底盤 8 台，顏色、距離、按壓感測器各 8 顆','情境導入用的隧道照片或行車短片','試誤紀錄表每組 1 張、反思單每組 1 張','教師端：派發「1 隧道開燈」'],
+    sols:[
+      {name:'地面色線', sensor:'顏色感測器・朝下', logic:'看到黃線就開燈，看到藍線就關燈。', good:'最直覺，接續五下色卡課程。', issue:'車速太快會漏讀色線；挑戰任務要循黑線時，同一顆感測器要兼顧兩件事。', lock:true},
+      {name:'偵測頭頂', sensor:'距離感測器・朝上', logic:'重複執行：距離小於 20 就開燈，否則關燈。', good:'最像真實汽車，不需要地面標記，也不怕隧道換位置。', issue:'隧道外頭頂沒有東西時的讀值要先在連線狀態確認。'},
+      {name:'不用感測器', sensor:'無', logic:'前進固定距離後開燈，再前進固定距離後關燈。', good:'程式最簡單。', issue:'起點偏一點、隧道移動就失準。'},
+      {name:'觸碰式', sensor:'按壓感測器・朝上', logic:'隧道入口掛紙片，壓到感測器就開燈。', good:'有創意。', issue:'紙片力道不穩，常常壓不到；出隧道的時機不好判斷。'}],
+    levels:[['進隧道開燈、出隧道關燈','連續 3 次，開燈和關燈的位置都在隧道口前後 5 cm 內。'],['隧道裡開慢一點','進隧道後速度降到約 30%，出隧道恢復原速。'],['沿黑線開過隧道','全程循黑線前進，同時完成開燈與關燈。']],
+    asks:['「燈」可以是什麼？（矩陣燈、中央按鈕燈、感測器上的燈）','隧道裡和隧道外，有什麼東西是不一樣的？','如果隧道裡也要循黑線，顏色感測器還有空看黃線和藍線嗎？'],
+    tips:['隧道內高要依實際車高調整：車頂感測器到隧道頂留約 5 cm，「距離小於 20」的門檻才合理。','車速太快會漏讀色線，建議學生先用 30%～40% 的速度測試。','對照組只有一顆朝下的顏色感測器。做挑戰等級時，可以引導他們用「讀顏色」同時分辨黑、白、黃、藍，一顆感測器就能循線又找隧道口。','距離感測器朝上時，隧道外的讀值可能顯示為沒有讀值，請學生先在連線狀態看清楚再寫條件。'],
+    s2:'先讓車子能從起點走到停車區，再加入開燈與關燈。',
+    s3c:'完成基本任務的組別挑戰進階與挑戰等級；尚未完成的組別由老師協助找出是「感測器讀不到」還是「程式條件寫錯」。',
+    s3d:'請用不同解法的組別各上場一次。老師把隧道往後移 10 cm：哪些組還能成功？為什麼？',
+    reflect:'反思單：「如果隧道裡也有黑線要循，你會把偵測隧道的工作交給哪個感測器？為什麼？」',
+    sessions:[{title:'第 1 節　規劃', std:1},{title:'第 2 節　實作與測試', std:2},{title:'第 3 節　精進、分享與反思', std:3}]
+  }
+};
+
+/* 每個單元第 1～3 節的標準流程（單元內容不同的地方從 COURSE 帶入） */
+function courseSession(uid, n){
+  const u=unitById(uid), c=COURSE[uid];
+  if(n===1) return [
+    [5,'命題：情境導入', c.scene+(u.no===0?' 播放倒車雷達的短片或請學生分享經驗。':' 用照片或短片帶入，請學生先猜猜看。'),'相同','—'],
+    [5,'解讀命題：看任務',(u.no===0?'教師示範如何進入任務規劃台、選組別、寫名字。':'')+'學生在任務規劃台閱讀任務主旨與三張步驟圖，請 1～2 位學生用自己的話說出任務。','相同','加入紀錄'],
+    [8,'問題分解','小組把任務主旨拆成數個小工作並輸入。教師巡視時只提問、不給答案。','相同','問題分解（工作數與內容）'],
+    [12,'感測器選擇與配對','在集線器圖上完成感測器配置，寫出每個零件的用途（含 C＋D 馬達），再把零件配對到各個工作，並寫下「它們要怎麼一起動」。','實驗組：自己選感測器、槽位與方向，並填寫「還有別的方法嗎」「為什麼選現在這個」。\n對照組：感測器鎖定為「'+c.lockText+'」，只寫用途、配對與連動計畫；提早完成的組別先做讀值探索。','感測器配置、用途、配對、連動計畫；其他解法與理由（僅實驗組）'],
+    [7,'審核回饋、領取機器','教師在教師端依送出順序審核，退回時寫明要修改的地方；通過的組別領取機器並做讀值探索。','實驗組：領取底盤與所選的感測器，依畫面上的接線表裝到固定的安裝座，再做讀值探索。\n對照組：領取預組車，直接做讀值探索。','版本數、教師回饋、回饋等待時間；組裝錯誤次數（觀察）'],
+    [3,'收拾','關機、歸還器材。尚未通過審核的組別，下一節先完成修改。','相同','—']];
+  if(n===2) return [
+    [3,'回顧規劃','打開任務規劃台，查看已通過的規劃與接線表。','相同','—'],
+    [30,'編寫程式、試誤修正',c.s2+' 每次上場測試後，在試誤紀錄表寫下「預期／實際／修改了什麼」。','相同（兩組的測試時間相同）','試誤紀錄表、程式檔'],
+    [4,'進度登記','各組回報目前完成的等級，教師在教師端登記任務結果。','相同','任務達成等級'],
+    [3,'收拾','存檔（檔名：組別代碼_單元_節次）、歸還器材。','相同','程式檔']];
+  return [
+    [5,'回顧困難','請 2 組分享上一節遇到的問題和修正的方法。','相同','觀察紀錄'],
+    [15,'完成任務、挑戰進階',c.s3c,'相同','試誤紀錄表、任務達成等級'],
+    [10,'展示與比較解法',c.s3d,'實驗組：各組說明選擇感測器的理由。\n對照組：說明感測器在任務中的用途，並討論「如果可以換，會換成什麼」。','觀察紀錄'],
+    [7,'反思',c.reflect,'相同','反思單'],
+    [3,'收拾','存檔、歸還器材；教師登記最後的任務結果。','相同','任務達成等級、程式檔']];
+}
+const courseRows = (uid, s) => s.rows || courseSession(uid, s.std);
+
+/* ---------- 課程瀏覽器畫面 ---------- */
+const CB_SECTIONS=[['cb-sum','單元概要'],['cb-stu','學生畫面'],['cb-prep','備課清單'],['cb-flow','各節流程'],['cb-sol','解決方案'],['cb-lv','達成等級'],['cb-ask','提問與提醒']];
+function teacherTabs(){
+  return `<div class="ttabs" role="tablist">
+    <button role="tab" aria-selected="${T.tab!=='course'}" onclick="setTeacherTab('board')">任務派送</button>
+    <button role="tab" aria-selected="${T.tab==='course'}" onclick="setTeacherTab('course')">課程瀏覽器</button></div>`;
+}
+function setTeacherTab(tab){
+  T.tab=tab; try{ sessionStorage.setItem('spike-irs-ttab',tab); }catch(e){}
+  poll(null); window.scrollTo(0,0);
+  tab==='course'?courseBrowser():teacherBoard();
+}
+function courseBrowser(){
+  poll(null);
+  if(!T.cu || !COURSE[T.cu]) T.cu=Object.keys(COURSE)[0];
+  const uid=T.cu, u=unitById(uid), c=COURSE[uid];
+  if(T.sess==null || !c.sessions[T.sess]) T.sess=0;
+  const doneKey='prep-'+uid, done=store.get(doneKey)||[];
+  const sess=c.sessions[T.sess], rows=courseRows(uid,sess), total=rows.reduce((a,r)=>a+r[0],0);
+  const lockPort=u.locked.map(l=>l.port+' 埠');
+  $('#app').className='wrap wide';
+  $('#app').innerHTML=header(`<div class="row"><span class="who">教師端</span><button class="btn ghost small" onclick="logout()">登出</button></div>`)+teacherTabs()+`
+  <div class="cb">
+    <nav class="cb-units" aria-label="單元">${UNITS.map(x=>{ const ok=!!COURSE[x.id]; return `<button class="cb-unit" data-cu="${x.id}" aria-current="${x.id===uid}" ${ok?'':'disabled'}>
+      <span class="cb-no num">${x.no}</span><span class="cb-ut">${esc(x.title)}<small>${ok?esc(COURSE[x.id].tag+'・'+COURSE[x.id].periods+' 節'):'整理中'}</small></span></button>`; }).join('')}</nav>
+    <div class="cb-main stack">
+      <div class="card cb-head">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><p class="eyebrow">單元 ${u.no}・${esc(c.weeks)}</p><h1>${esc(u.title)}</h1></div>
+          <button class="btn small" id="cbDispatch">到任務派送選這個單元 →</button></div>
+        <div class="row cb-meta"><span class="chip ${u.pilot?'s-pending':'s-approved'}">${esc(c.tag)}</span><span>${c.periods} 節・每節 40 分鐘</span><span>對照組預組：${esc(c.lockText)}</span></div>
+        ${c.note?`<p class="cb-note">${esc(c.note)}</p>`:''}
+        <div class="cb-jump">${CB_SECTIONS.map(([id,t])=>`<button data-jump="${id}">${t}</button>`).join('')}</div>
+      </div>
+
+      <section class="card stack" id="cb-sum"><h2>單元概要</h2>
+        <div class="cb-mission"><span class="cb-lbl">任務主旨（學生看到的文字）</span><p>${esc(u.task)}</p></div>
+        <dl class="cb-kv">
+          <dt>生活情境</dt><dd>${esc(c.scene)}</dd>
+          <dt>學習目標</dt><dd><ol>${c.goals.map(g=>`<li>${esc(g)}</li>`).join('')}</ol></dd>
+          <dt>運算思維重點</dt><dd>${esc(c.ct)}</dd>
+          <dt>參考拆法</dt><dd><div class="cb-works">${c.works.map((w,i)=>`<span><b class="num">${i+1}</b>${esc(w)}</span>`).join('')}</div><p class="hint">學生拆得不一樣也沒關係，巡視時只提問、不給答案。</p></dd>
+        </dl></section>
+
+      <section class="card stack" id="cb-stu"><h2>學生畫面：任務說明</h2>
+        <p class="muted">學生在任務規劃台看到的三張步驟圖。</p>
+        <div class="frames ${ZONES[u.zone].box[2]/ZONES[u.zone].box[3]>2?'wide':''}">${UNIT_FRAMES[uid].map((f,i)=>`<figure class="frame"><div class="mapbox">${zoneFig(u.zone,f.draw(),f.cap)}</div><figcaption><span class="wn num">${i+1}</span>${esc(f.cap)}</figcaption></figure>`).join('')}</div>
+      </section>
+
+      <section class="card stack" id="cb-prep"><h2>備課清單</h2>
+        <div class="cb-two">
+          <div class="stack"><h3>上課前要準備</h3>
+            <ul class="cb-check">${c.prep.map((p,i)=>`<li><label><input type="checkbox" data-prep="${i}" ${done.includes(i)?'checked':''}> <span>${esc(p)}</span></label></li>`).join('')}</ul>
+            <div class="row"><span class="hint" id="prepCount">${done.length}／${c.prep.length} 項</span><button class="btn ghost small" id="prepReset">全部取消勾選</button></div>
+            <p class="hint">勾選狀態只存在這台電腦的瀏覽器。</p></div>
+          <div class="stack"><h3>場地與道具</h3>
+            <figure class="frame loc"><div class="mapbox">${locatorFig(u.zone)}</div><figcaption class="muted">${esc(c.field)}</figcaption></figure>
+            <ul class="cb-list">${c.props.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+            <h3>兩組的機器</h3>
+            <div class="cb-groups">
+              <div class="cb-g exp"><b>實驗組</b><span>學生自己選感測器與方向，依任務規劃台的接線表裝到安裝座。</span></div>
+              <div class="cb-g ctrl"><b>對照組</b><span>預組車：${esc(c.lockText)}。學生只寫用途，提早完成的組別先做讀值探索。</span></div>
+            </div>
+            <div class="cb-probe"><b>讀值探索</b><span>${esc(c.probe)}</span></div></div>
+        </div></section>
+
+      <section class="card stack" id="cb-flow"><h2>各節流程</h2>
+        <div class="cb-spills" role="tablist">${c.sessions.map((s,i)=>`<button role="tab" data-sess="${i}" aria-selected="${i===T.sess}">${esc(s.title.split('　')[0])}<small>${esc(s.title.split('　')[1]||'')}</small></button>`).join('')}</div>
+        <div class="cb-bar" aria-hidden="true">${rows.map((r,i)=>`<span style="flex:${r[0]}" class="${/^相同/.test(r[3])?'':'diff'}" title="${esc(r[1])}"><i class="num">${r[0]}</i></span>`).join('')}</div>
+        <div class="row hint" style="justify-content:space-between"><span>合計 <span class="num">${total}</span> 分鐘</span><span><i class="cb-key"></i>兩組做法不同的段落</span></div>
+        <ol class="cb-steps">${rows.map((r,i)=>{ const same=/^相同/.test(r[3]), sameNote=same&&r[3]!=='相同'?r[3].replace(/^相同[（(]?/,'').replace(/[）)]$/,''):''; const t0=rows.slice(0,i).reduce((a,x)=>a+x[0],0);
+          return `<li class="cb-step ${same?'':'diff'}">
+            <div class="cb-time"><span class="num">${t0}–${t0+r[0]}</span><small>${r[0]} 分</small></div>
+            <div class="cb-body"><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p>${sameNote?`<p class="cb-same">兩組相同：${esc(sameNote)}</p>`:''}
+              ${same?'':`<div class="cb-diff">${esc(r[3]).split('\n').map(l=>{ const m=l.match(/^(實驗組|對照組)：(.*)$/); return m?`<p><span class="cond ${m[1]==='對照組'?'ctrl':''}">${m[1]}</span> ${m[2]}</p>`:`<p>${l}</p>`; }).join('')}</div>`}
+              ${r[4]&&r[4]!=='—'?`<p class="cb-data">蒐集：${esc(r[4])}</p>`:''}</div></li>`; }).join('')}</ol>
+      </section>
+
+      <section class="card stack" id="cb-sol"><h2>可能的解決方案</h2>
+        <p class="muted">學生常想到的做法。標示「對照組」的是對照組預組車使用的解法。</p>
+        <div class="cb-sols">${c.sols.map((s,i)=>`<article class="cb-sol ${s.lock?'locked':''}">
+          <header><span class="cb-letter num">${'ABCDE'[i]}</span><h3>${esc(s.name)}</h3>${s.lock?'<span class="cond ctrl">對照組</span>':''}</header>
+          <p class="cb-sensor">${esc(s.sensor)}</p>
+          <p>${esc(s.logic)}</p>
+          <dl><dt>優點</dt><dd>${esc(s.good)}</dd><dt>常遇到的問題</dt><dd>${esc(s.issue)}</dd></dl></article>`).join('')}</div>
+      </section>
+
+      <section class="card stack" id="cb-lv"><h2>任務達成等級</h2>
+        <p class="muted">學生只看到任務主旨，這些等級用來在教師端登記任務結果，以及口頭發布進階任務。</p>
+        <div class="cb-levels">${c.levels.map((l,i)=>`<div class="cb-lvl"><span class="stars">${'★'.repeat(i+1)}</span><b>${LEVELS[i+1]}</b><p class="cb-lt">${esc(l[0])}</p><p class="hint">${esc(l[1])}</p></div>`).join('')}</div>
+      </section>
+
+      <section class="card stack" id="cb-ask"><div class="cb-two">
+        <div class="stack"><h2>引導提問</h2><ul class="cb-q">${c.asks.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>
+        <div class="stack"><h2>教學提醒</h2><ul class="cb-list">${c.tips.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div></div>
+      </section>
+    </div>
+  </div>`;
+  document.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>{ T.cu=b.dataset.cu; T.sess=0; courseBrowser(); window.scrollTo(0,0); });
+  document.querySelectorAll('[data-sess]').forEach(b=>b.onclick=()=>{ T.sess=+b.dataset.sess; const y=window.scrollY; courseBrowser(); window.scrollTo(0,y); });
+  document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ const el=document.getElementById(b.dataset.jump); el&&el.scrollIntoView({behavior:'smooth',block:'start'}); });
+  document.querySelectorAll('[data-prep]').forEach(el=>el.onchange=()=>{ const i=+el.dataset.prep, d=new Set(store.get(doneKey)||[]); el.checked?d.add(i):d.delete(i); store.set(doneKey,[...d]); $('#prepCount').textContent=d.size+'／'+c.prep.length+' 項'; });
+  $('#prepReset').onclick=()=>{ store.del(doneKey); document.querySelectorAll('[data-prep]').forEach(el=>el.checked=false); $('#prepCount').textContent='0／'+c.prep.length+' 項'; };
+  $('#cbDispatch').onclick=()=>{ T.preUnit=uid; setTeacherTab('board'); };
+}
+
+/* ============ 教師端 ============ */
+const T={ pin:null, classId:null, sel:null, data:null, fbDraft:{}, tab:(()=>{ try{ return sessionStorage.getItem('spike-irs-ttab')||'board'; }catch(e){ return 'board'; } })(), cu:null, sess:0, preUnit:null };
+function goTeacher(){ S.teacher=true; location.hash='teacher'; renderTeacher(); }
+function renderTeacher(){
+  S.teacher=true; poll(null);
+  try{ T.pin=sessionStorage.getItem('spike-irs-pin'); }catch(e){}
+  if(!T.pin) return teacherLogin();
+  T.tab==='course'?courseBrowser():teacherBoard();
+}
+function teacherLogin(){
+  $('#app').className='wrap';
+  $('#app').innerHTML=header()+`<div class="card stack" style="max-width:420px;margin:20px auto 0"><h1>教師登入</h1>
+    <div><label for="pin">教師密碼</label><input id="pin" type="password" autocomplete="off"><div id="pErr" class="err" hidden></div></div>
+    <div class="row"><button class="btn primary" id="lg">登入</button><button class="btn ghost" onclick="S.teacher=false;location.hash='';renderJoin()">回學生畫面</button></div></div>`;
+  const go=async()=>{ const pin=$('#pin').value; if(!pin){ $('#pErr').textContent='請輸入密碼'; $('#pErr').hidden=false; return; }
+    try{ await call('teacherLogin',{pin}); T.pin=pin; try{ sessionStorage.setItem('spike-irs-pin',pin); }catch(e){} renderTeacher(); }
+    catch(e){ $('#pErr').textContent=e; $('#pErr').hidden=false; } };
+  $('#lg').onclick=go; $('#pin').onkeydown=e=>{ if(e.key==='Enter') go(); };
+  $('#pin').focus();
+}
+async function teacherBoard(){
+  if(T.tab==='course') return;
+  let r; try{ r=await call('teacherState',{pin:T.pin,classId:T.classId}); }
+  catch(e){ if(/密碼/.test(e)){ try{ sessionStorage.removeItem('spike-irs-pin'); }catch(_){} T.pin=null; return teacherLogin(); } toast('讀取失敗：'+e); return; }
+  if(T.tab==='course') return;
+  T.data=r; T.classId=r.cls.id;
+  if(document.activeElement && document.activeElement.id==='fb') { poll(teacherBoard,4000); return refreshCards(); }
+  const c=r.cls, u=unitById(c.unit);
+  const counts={none:0,pending:0,revise:0,approved:0}; r.groups.filter(g=>g.group!==DEMO).forEach(g=>counts[g.plan?g.plan.status:'none']++);
+  $('#app').className='wrap wide';
+  $('#app').innerHTML=header(`<div class="row"><span class="who">教師端</span><button class="btn ghost small" onclick="logout()">登出</button></div>`)+teacherTabs()+`
+  <div class="card stack" style="margin-bottom:16px">
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><select id="tcls" style="width:auto">${r.classes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+        <select id="tcond" style="width:auto" aria-label="組別條件"><option value="exp" ${c.condition==='exp'?'selected':''}>實驗組：自選感測器</option><option value="ctrl" ${c.condition==='ctrl'?'selected':''}>對照組：鎖定感測器</option></select></div>
+      <div class="row"><select id="tunit" style="width:auto"><option value="">（不派發，學生等待中）</option>${UNITS.map(x=>`<option value="${x.id}" ${x.id===(T.preUnit||c.unit)?'selected':''}>${esc(unitLabel(x))}</option>`).join('')}</select><button class="btn primary" id="dispatch">派發任務</button></div>
+    </div>
+    ${T.preUnit&&T.preUnit!==c.unit?`<p class="cb-pre">已選好「${esc(unitById(T.preUnit).title)}」，按「派發任務」才會送給學生。</p>`:''}
+    <div class="summary">${u?`<span>目前任務：<b style="font-family:var(--font-body)">${esc(u.title)}</b></span>`:'<span class="muted">尚未派發任務</span>'}
+      <span><b>${counts.pending}</b>待審核</span><span><b>${counts.revise}</b>修改中</span><span><b>${counts.approved}</b>已通過</span><span><b>${counts.none}</b>未送出</span><span style="margin-left:auto" id="anaBox">${T.anaUrl?`<a href="${esc(T.anaUrl)}" target="_blank" rel="noopener">開啟分析表</a>　`:''}<button class="btn small" id="mkAna">產生分析表</button></span></div>
+  </div>
+  <div class="t-layout"><div class="tgrid" id="cards"></div><div id="detail"></div></div>`;
+  $('#tcls').onchange=e=>{ T.classId=e.target.value; T.sel=null; teacherBoard(); };
+  $('#tcond').onchange=async e=>{ try{ await call('setCondition',{pin:T.pin,classId:c.id,condition:e.target.value}); toast('已更新組別條件'); teacherBoard(); }catch(err){ toast(err); } };
+  $('#dispatch').onclick=async()=>{ const v=$('#tunit').value; T.preUnit=null; try{ await call('setUnit',{pin:T.pin,classId:c.id,unitId:v}); toast(v?'已派發：'+unitById(v).title:'已收回任務'); T.sel=null; T.preUnit=null; teacherBoard(); }catch(e){ toast(e); } };
+  $('#mkAna').onclick=async()=>{ const b=$('#mkAna'); b.disabled=true; b.textContent='整理中…'; try{ const r2=await call('buildAnalysis',{pin:T.pin}); T.anaUrl=r2.url; toast('分析表已更新（'+r2.groups+' 筆組別紀錄）'); teacherBoard(); }catch(e){ toast(String(e)); b.disabled=false; b.textContent='產生分析表'; } };
+  refreshCards(); drawDetail();
+  poll(teacherBoard,4000);
+}
+function refreshCards(){
+  const r=T.data, order={pending:0,revise:1,none:2,approved:3};
+  const gs=[...r.groups].sort((a,b)=>((a.group===DEMO?-1:0)-(b.group===DEMO?-1:0))||(order[a.plan?a.plan.status:'none']-order[b.plan?b.plan.status:'none'])||(a.group-b.group));
+  $('#cards').innerHTML=gs.map(g=>{ const p=g.plan; return `<button class="gcard ${g.group===DEMO?'demo':''}" data-g="${g.group}" aria-current="${T.sel===g.group}">
+    <span class="g">${gName(g.group)}</span>${chip(p&&p.status)}
+    <span class="m">${p?esc((p.members||[]).join('、')):'—'}</span>
+    <span class="m">${p?(p.status==='pending'?'送出 '+ago(p.submittedAt):'第 '+p.version+' 版'):''}${g.result?'・任務：'+LEVELS[g.result.level]:''}</span></button>`; }).join('');
+  document.querySelectorAll('.gcard').forEach(b=>b.onclick=()=>{ T.sel=+b.dataset.g; refreshCards(); drawDetail(); });
+}
+function drawDetail(){
+  const box=$('#detail'); const g=T.data.groups.find(x=>x.group===T.sel);
+  if(!g){ box.innerHTML=`<div class="card muted empty-hint">${bricks([[0,0,2,'red'],[0.5,1,1,'yellow']])}<span>點選左邊的組別，查看規劃並給回饋。待審核的組別排在最前面。</span></div>`; return; }
+  const p=g.plan;
+  if(!p){ box.innerHTML=`<div class="card"><h2>${gName(g.group)}</h2><p class="muted" style="margin-top:8px">${g.group===DEMO?'用投影的電腦另開一個分頁進入任務規劃台，加入時選「示範」，就能用和學生相同的畫面示範一次。示範組的紀錄不會列入分析表。':'這一組還沒有送出規劃。'}</p></div>`; return; }
+  const fb=T.fbDraft[p.planId]!=null?T.fbDraft[p.planId]:(p.feedback||'');
+  box.innerHTML=`<div class="card stack">
+    <div class="row" style="justify-content:space-between"><h2>${gName(g.group)}・第 ${p.version} 版</h2>${chip(p.status)}</div>
+    <p class="muted">${esc((p.members||[]).join('、'))}・${ago(p.submittedAt)}送出 <span class="cond ${p.condition==='exp'?'':'ctrl'}">${p.condition==='exp'?'實驗組':'對照組'}</span></p>
+    ${planDetail(p.data||{})}
+    ${g.history.length?`<details><summary style="cursor:pointer" class="muted">先前的 ${g.history.length} 版與回饋</summary><div class="stack" style="margin-top:10px">${g.history.map(h=>`<div class="feedback"><b>第 ${h.version} 版</b>・${chip(h.status)}<br>${esc(h.feedback||'（沒有文字回饋）')}</div>`).join('')}</div></details>`:''}
+    ${p.status==='approved'?`<div class="resultbox"><label>任務結果　<span class="hint">學生上場完成任務後登記</span></label>
+      <div class="row">${LEVELS.map((t,i)=>`<button class="btn small ${g.result&&g.result.level===i?'primary':''}" data-res="${i}" title="${i?esc(unitById(p.unitId).levels[i-1]):''}">${t}</button>`).join('')}</div>
+      <ol class="lvhint">${unitById(p.unitId).levels.map((l,i)=>`<li><b>${LEVELS[i+1]}</b>　${esc(l)}</li>`).join('')}</ol></div>`:''}
+    ${p.status==='approved'?'<details><summary style="cursor:pointer" class="muted">重新審核這份規劃</summary><div class="stack" style="margin-top:10px">':''}
+    <div><label for="fb">給這一組的回饋</label><div class="quick" style="margin-bottom:8px">${QUICK.map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <textarea id="fb" placeholder="寫給學生看的話">${esc(fb)}</textarea><div id="fbErr" class="err" hidden>退回修改時請寫下要修改的地方</div></div>
+    <div class="row"><button class="btn ok" id="ap">通過，可以拿機器</button><button class="btn warn" id="rv">退回修改</button></div>
+    ${p.status==='approved'?'</div></details>':''}
+    ${g.group===DEMO?`<div class="demobox"><p>示範組的紀錄不會列入分析表。要重新示範這個單元（例如換另一班上課），先清除示範紀錄。</p>
+      <div class="row"><button class="btn small" id="clrDemo">清除示範紀錄</button><span id="clrConfirm" hidden><span class="hint">確定要清除？</span> <button class="btn small warn" id="clrYes">清除</button> <button class="btn ghost small" id="clrNo">取消</button></span></div></div>`:''}
+  </div>`;
+  if($('#clrDemo')){ $('#clrDemo').onclick=()=>{ $('#clrDemo').hidden=true; $('#clrConfirm').hidden=false; };
+    $('#clrNo').onclick=()=>{ $('#clrDemo').hidden=false; $('#clrConfirm').hidden=true; };
+    $('#clrYes').onclick=async()=>{ try{ await call('clearDemo',{pin:T.pin,classId:T.classId,unitId:p.unitId}); toast('已清除示範紀錄'); teacherBoard(); }catch(e){ toast(String(e)); } }; }
+  document.querySelectorAll('[data-res]').forEach(b=>b.onclick=async()=>{ try{ await call('setResult',{pin:T.pin,classId:T.classId,group:g.group,unitId:p.unitId,level:+b.dataset.res}); toast(`${gName(g.group)}：${LEVELS[+b.dataset.res]}`); teacherBoard(); }catch(e){ toast(String(e)); } });
+  $('#fb').oninput=e=>{ T.fbDraft[p.planId]=e.target.value; $('#fbErr').hidden=true; };
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const t=$('#fb'); t.value=(t.value?t.value.trim()+'\n':'')+b.dataset.q; T.fbDraft[p.planId]=t.value; $('#fbErr').hidden=true; });
+  const send=async status=>{ const feedback=$('#fb').value.trim(); if(status==='revise'&&!feedback){ $('#fbErr').hidden=false; return; }
+    try{ await call('review',{pin:T.pin,planId:p.planId,status,feedback}); delete T.fbDraft[p.planId]; toast(status==='approved'?`${gName(g.group)}已通過`:`已退回${gName(g.group)}`); $('#fb').blur(); teacherBoard(); }catch(e){ toast(e); } };
+  $('#ap').onclick=()=>send('approved'); $('#rv').onclick=()=>send('revise');
+}
+function logout(){ try{ sessionStorage.removeItem('spike-irs-pin'); }catch(e){} T.pin=null; S.teacher=false; location.hash=''; poll(null); renderJoin(); }
+
+/* 示範模式：其他分頁改動資料時立即更新 */
+window.addEventListener('storage',e=>{ if(e.key==='spike-irs-demo'){ if(S.teacher&&T.pin&&!(document.activeElement&&document.activeElement.id==='fb')) teacherBoard(); else if(!S.teacher) renderStudent(); } });
+render();
+</script>
+
+</body>
+</html>
